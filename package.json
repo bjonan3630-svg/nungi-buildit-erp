@@ -13,7 +13,7 @@
     "@payloadcms/richtext-lexical": "^3.28.0",
     "graphql": "^16.10.0",
     "jspdf": "^2.5.2",
-    "next": "^15.2.3",
+    "next": "15.4.11",
     "payload": "^3.28.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -26,4 +26,3 @@
     "typescript": "^5.7.2"
   }
 }
-
