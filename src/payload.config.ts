@@ -24,7 +24,12 @@ const tenantScopedRead: Access = ({ req: { user } }) => {
 
 const landlordOnlyWrite: Access = ({ req: { user } }) => {
   if (!user || user.role !== 'landlord') return false
-  return { owner: { equals: user.id } }
+  return {
+    or: [
+      { owner: { equals: user.id } },
+      { owner: { exists: false } },
+    ],
+  }
 }
 
 const leaseWriteAccess: Access = ({ req: { user } }) => {
@@ -190,6 +195,29 @@ const Tenants: CollectionConfig = {
         data.depositRefundedUGX = Math.max(0, deposit - deductions)
         data.extraDamageOwedUGX = Math.max(0, deductions - deposit)
         return data
+      },
+    ],
+    beforeDelete: [
+      async ({ id, req }) => {
+        const linkedPayments = await req.payload.find({
+          collection: 'rent-payments',
+          where: { tenant: { equals: id } },
+          limit: 1000,
+          req,
+        })
+        for (const pay of linkedPayments.docs) {
+          await req.payload.delete({ collection: 'rent-payments', id: pay.id, req })
+        }
+        const tenantDoc = await req.payload.findByID({ collection: 'tenants', id, req })
+        const unitId = typeof tenantDoc?.unit === 'object' ? tenantDoc?.unit?.id : tenantDoc?.unit
+        if (unitId) {
+          await req.payload.update({
+            collection: 'units',
+            id: unitId,
+            data: { occupancyStatus: 'vacant' },
+            req,
+          })
+        }
       },
     ],
     afterChange: [
