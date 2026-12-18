@@ -187,7 +187,6 @@ const Units: CollectionConfig = {
     { name: 'owner', type: 'relationship', relationTo: 'users' },
   ],
 }
-
 const Tenants: CollectionConfig = {
   slug: 'tenants',
   labels: { singular: 'Tenant & Lease', plural: 'Tenants & Leases' },
@@ -200,9 +199,9 @@ const Tenants: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [
-      ({ data, req }) => {
-        if (!data || !req.user) return data
-        if (!data.owner) {
+      ({ data, originalDoc, req }) => {
+        if (!data) return data
+        if (req.user && !data.owner) {
           data.owner =
             req.user.role === 'landlord'
               ? req.user.id
@@ -210,6 +209,13 @@ const Tenants: CollectionConfig = {
                 ? req.user.landlordAccount?.id
                 : req.user.landlordAccount || req.user.id
         }
+
+        // Auto-compute Move-Out Deposit Refund & Extra Damage Owed
+        const deposit = Number(data.securityDepositUGX ?? originalDoc?.securityDepositUGX ?? 0)
+        const deductions = Number(data.damageDeductionsUGX ?? originalDoc?.damageDeductionsUGX ?? 0)
+        data.depositRefundedUGX = Math.max(0, deposit - deductions)
+        data.extraDamageOwedUGX = Math.max(0, deductions - deposit)
+
         return data
       },
     ],
@@ -245,9 +251,37 @@ const Tenants: CollectionConfig = {
         { label: 'Vacated / Moved Out', value: 'vacated' },
       ],
     },
+    { name: 'moveOutDate', type: 'date', label: 'Actual Move-Out Date' },
+    {
+      name: 'damageDeductionsUGX',
+      type: 'number',
+      defaultValue: 0,
+      min: 0,
+      label: 'Move-Out Damages & Cleaning Deductions (UGX)',
+    },
+    {
+      name: 'damageNotes',
+      type: 'text',
+      label: 'Damage Inspection Notes (e.g., broken window UGX 80,000 + repainting UGX 120,000)',
+    },
+    {
+      name: 'depositRefundedUGX',
+      type: 'number',
+      defaultValue: 0,
+      label: 'Net Deposit Refundable (UGX — auto-calculated)',
+      admin: { readOnly: true },
+    },
+    {
+      name: 'extraDamageOwedUGX',
+      type: 'number',
+      defaultValue: 0,
+      label: 'Extra Damage Owed by Tenant (UGX — auto-calculated)',
+      admin: { readOnly: true },
+    },
     { name: 'owner', type: 'relationship', relationTo: 'users' },
   ],
 }
+
 const RentPayments: CollectionConfig = {
   slug: 'rent-payments',
   labels: { singular: 'Rent Payment / Receipt', plural: 'Rent Collections & Receipts' },
@@ -355,7 +389,6 @@ const RentPayments: CollectionConfig = {
     { name: 'owner', type: 'relationship', relationTo: 'users' },
   ],
 }
-
 const Utilities: CollectionConfig = {
   slug: 'utilities',
   labels: { singular: 'Yaka / Water Bill', plural: 'Yaka & NWSC Utilities' },
