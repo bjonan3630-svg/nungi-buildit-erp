@@ -7,7 +7,7 @@ import { ALL_MODULES } from '../components/erpOpsModules'
 import { SuperAdminConsole } from '../components/SuperAdminConsole'
 import { ExecutiveDashboard } from '../components/ExecutiveDashboard'
 import { TenantsLedgerTab } from '../components/TenantsLedgerTab'
-import { UgandaTaxTab } from '../components/UgandaTaxTab'
+import { TaxRevenueTab } from '../components/TaxRevenueTab'
 
 export default function NungiBuildITPortal() {
   const [user, setUser] = useState<any>(null)
