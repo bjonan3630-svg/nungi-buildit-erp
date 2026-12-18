@@ -209,13 +209,10 @@ const Tenants: CollectionConfig = {
                 ? req.user.landlordAccount?.id
                 : req.user.landlordAccount || req.user.id
         }
-
-        // Auto-compute Move-Out Deposit Refund & Extra Damage Owed
         const deposit = Number(data.securityDepositUGX ?? originalDoc?.securityDepositUGX ?? 0)
         const deductions = Number(data.damageDeductionsUGX ?? originalDoc?.damageDeductionsUGX ?? 0)
         data.depositRefundedUGX = Math.max(0, deposit - deductions)
         data.extraDamageOwedUGX = Math.max(0, deductions - deposit)
-
         return data
       },
     ],
@@ -252,32 +249,10 @@ const Tenants: CollectionConfig = {
       ],
     },
     { name: 'moveOutDate', type: 'date', label: 'Actual Move-Out Date' },
-    {
-      name: 'damageDeductionsUGX',
-      type: 'number',
-      defaultValue: 0,
-      min: 0,
-      label: 'Move-Out Damages & Cleaning Deductions (UGX)',
-    },
-    {
-      name: 'damageNotes',
-      type: 'text',
-      label: 'Damage Inspection Notes (e.g., broken window UGX 80,000 + repainting UGX 120,000)',
-    },
-    {
-      name: 'depositRefundedUGX',
-      type: 'number',
-      defaultValue: 0,
-      label: 'Net Deposit Refundable (UGX — auto-calculated)',
-      admin: { readOnly: true },
-    },
-    {
-      name: 'extraDamageOwedUGX',
-      type: 'number',
-      defaultValue: 0,
-      label: 'Extra Damage Owed by Tenant (UGX — auto-calculated)',
-      admin: { readOnly: true },
-    },
+    { name: 'damageDeductionsUGX', type: 'number', defaultValue: 0, min: 0, label: 'Move-Out Damages & Cleaning Deductions (UGX)' },
+    { name: 'damageNotes', type: 'text', label: 'Damage Inspection Notes' },
+    { name: 'depositRefundedUGX', type: 'number', defaultValue: 0, label: 'Net Deposit Refundable (UGX)', admin: { readOnly: true } },
+    { name: 'extraDamageOwedUGX', type: 'number', defaultValue: 0, label: 'Extra Damage Owed by Tenant (UGX)', admin: { readOnly: true } },
     { name: 'owner', type: 'relationship', relationTo: 'users' },
   ],
 }
@@ -296,7 +271,6 @@ const RentPayments: CollectionConfig = {
     beforeValidate: [
       async ({ data, operation, req }) => {
         if (!data) return data
-
         if (req.user && !data.owner) {
           data.owner =
             req.user.role === 'landlord'
@@ -305,12 +279,8 @@ const RentPayments: CollectionConfig = {
                 ? req.user.landlordAccount?.id
                 : req.user.landlordAccount || req.user.id
         }
-
-        // Auto-generate sequential Receipt Number: NBI-RCT-YYYY-001 (resets every year)
         if (operation === 'create' && (!data.receiptNumber || String(data.receiptNumber).trim() === '')) {
-          const yr = data.paymentDate
-            ? new Date(data.paymentDate).getFullYear()
-            : new Date().getFullYear()
+          const yr = data.paymentDate ? new Date(data.paymentDate).getFullYear() : new Date().getFullYear()
           const prefix = `NBI-RCT-${yr}-`
           const existing = await req.payload.find({
             collection: 'rent-payments',
@@ -338,30 +308,19 @@ const RentPayments: CollectionConfig = {
           else if (paid > 0) data.paymentStatus = 'partial'
           else data.paymentStatus = 'arrears'
         }
-
         return data
       },
     ],
   },
   fields: [
-    {
-      name: 'receiptNumber',
-      type: 'text',
-      label: 'Receipt # (Auto-generated: NBI-RCT-2026-001)',
-      admin: { readOnly: true },
-    },
+    { name: 'receiptNumber', type: 'text', label: 'Receipt # (Auto-generated)', admin: { readOnly: true } },
     { name: 'paymentDate', type: 'date', required: true },
     { name: 'billingPeriod', type: 'text', required: true, defaultValue: 'December 2026', label: 'Rent Month / Period' },
     { name: 'tenant', type: 'relationship', relationTo: 'tenants', required: true },
     { name: 'unit', type: 'relationship', relationTo: 'units', required: true },
     { name: 'rentExpectedUGX', type: 'number', required: true, label: 'Rent Due for Period (UGX)' },
     { name: 'amountPaidUGX', type: 'number', required: true, label: 'Amount Paid Now (UGX)' },
-    {
-      name: 'balanceDueUGX',
-      type: 'number',
-      label: 'Arrears / Balance Due (UGX — auto-calculated)',
-      admin: { readOnly: true },
-    },
+    { name: 'balanceDueUGX', type: 'number', label: 'Arrears / Balance Due (UGX)', admin: { readOnly: true } },
     {
       name: 'paymentMethod',
       type: 'select',
@@ -435,12 +394,7 @@ const Utilities: CollectionConfig = {
     },
     { name: 'amountBilledUGX', type: 'number', required: true, label: 'Bill Share (UGX)' },
     { name: 'amountPaidUGX', type: 'number', required: true, defaultValue: 0, label: 'Amount Paid (UGX)' },
-    {
-      name: 'utilityArrearsUGX',
-      type: 'number',
-      label: 'Utility Arrears Due (UGX — auto-calculated)',
-      admin: { readOnly: true },
-    },
+    { name: 'utilityArrearsUGX', type: 'number', label: 'Utility Arrears Due (UGX)', admin: { readOnly: true } },
     { name: 'owner', type: 'relationship', relationTo: 'users' },
   ],
 }
@@ -493,6 +447,131 @@ const BuildingExpenses: CollectionConfig = {
   ],
 }
 
+const WorkOrders: CollectionConfig = {
+  slug: 'work-orders',
+  labels: { singular: 'Work Order / Repair Ticket', plural: 'Work Orders & Maintenance' },
+  admin: { useAsTitle: 'ticketNumber', group: '3. Maintenance & Landlord Accounts' },
+  access: {
+    read: tenantScopedRead,
+    create: tenantScopedWrite,
+    update: tenantScopedWrite,
+    delete: isSuperAdmin,
+  },
+  hooks: {
+    beforeValidate: [
+      async ({ data, operation, req }) => {
+        if (!data) return data
+        if (req.user && !data.owner) {
+          data.owner =
+            req.user.role === 'landlord'
+              ? req.user.id
+              : typeof req.user.landlordAccount === 'object'
+                ? req.user.landlordAccount?.id
+                : req.user.landlordAccount || req.user.id
+        }
+        if (operation === 'create' && (!data.ticketNumber || String(data.ticketNumber).trim() === '')) {
+          const yr = data.reportedDate ? new Date(data.reportedDate).getFullYear() : new Date().getFullYear()
+          const prefix = `NBI-WO-${yr}-`
+          const existing = await req.payload.find({
+            collection: 'work-orders',
+            where: { ticketNumber: { like: prefix } },
+            limit: 3000,
+            req,
+          })
+          let maxSeq = 0
+          for (const doc of existing.docs) {
+            const match = String(doc.ticketNumber || '').match(/(\d+)$/)
+            if (match) {
+              const n = parseInt(match[1], 10)
+              if (n > maxSeq) maxSeq = n
+            }
+          }
+          data.ticketNumber = `${prefix}${String(maxSeq + 1).padStart(3, '0')}`
+        }
+        return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, req }) => {
+        const actualCost = Number(doc.actualCostUGX || 0)
+        const propertyId = typeof doc.property === 'object' ? doc.property?.id : doc.property
+        const ownerId = typeof doc.owner === 'object' ? doc.owner?.id : doc.owner
+
+        if (doc.status === 'completed' && actualCost > 0 && !doc.expenseLogged && propertyId) {
+          await req.payload.create({
+            collection: 'expenses',
+            data: {
+              expenseDate: new Date().toISOString(),
+              property: propertyId,
+              category: 'repairs',
+              description: `[${doc.ticketNumber || 'Work Order'}] ${doc.issueDescription}`,
+              paidTo: doc.assignedTechnician || 'Maintenance Technician',
+              amountUGX: actualCost,
+              ...(ownerId ? { owner: ownerId } : {}),
+            },
+            req,
+          })
+          await req.payload.update({
+            collection: 'work-orders',
+            id: doc.id,
+            data: { expenseLogged: true },
+            req,
+          })
+        }
+        return doc
+      },
+    ],
+  },
+  fields: [
+    { name: 'ticketNumber', type: 'text', label: 'Ticket # (Auto-generated)', admin: { readOnly: true } },
+    { name: 'reportedDate', type: 'date', required: true },
+    { name: 'property', type: 'relationship', relationTo: 'properties', required: true },
+    { name: 'unit', type: 'relationship', relationTo: 'units', label: 'Affected Unit / Shop (Optional)' },
+    {
+      name: 'category',
+      type: 'select',
+      required: true,
+      defaultValue: 'plumbing_electrical',
+      options: [
+        { label: 'Plumbing & Water Leaks', value: 'plumbing_electrical' },
+        { label: 'Electrical, Lights & Yaka Wiring', value: 'electrical' },
+        { label: 'Doors, Locks, Windows & Painting', value: 'carpentry_painting' },
+        { label: 'Roofing, Drainage & Masonry', value: 'structural' },
+        { label: 'Cleaning, Pest Control & Compound', value: 'cleaning_pest' },
+      ],
+    },
+    {
+      name: 'priority',
+      type: 'select',
+      required: true,
+      defaultValue: 'normal',
+      options: [
+        { label: 'Urgent (Immediate Action)', value: 'urgent' },
+        { label: 'High Priority', value: 'high' },
+        { label: 'Normal', value: 'normal' },
+      ],
+    },
+    { name: 'issueDescription', type: 'text', required: true, label: 'Issue / Repair Description' },
+    { name: 'assignedTechnician', type: 'text', label: 'Assigned Technician / Subcontractor' },
+    { name: 'technicianPhone', type: 'text', label: 'Technician WhatsApp / Phone' },
+    { name: 'estimatedCostUGX', type: 'number', defaultValue: 0, label: 'Estimated Cost (UGX)' },
+    { name: 'actualCostUGX', type: 'number', defaultValue: 0, label: 'Actual Cost Paid (UGX — auto-logs to Expenses when Completed)' },
+    {
+      name: 'status',
+      type: 'select',
+      required: true,
+      defaultValue: 'open',
+      options: [
+        { label: 'Open / Reported', value: 'open' },
+        { label: 'In Progress', value: 'in_progress' },
+        { label: 'Completed (Logs Expense)', value: 'completed' },
+      ],
+    },
+    { name: 'expenseLogged', type: 'checkbox', defaultValue: false, admin: { readOnly: true } },
+    { name: 'owner', type: 'relationship', relationTo: 'users' },
+  ],
+}
+
 export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || 'nungi-buildit-erp-secret-key',
   db: postgresAdapter({
@@ -516,6 +595,7 @@ export default buildConfig({
     RentPayments,
     Utilities,
     BuildingExpenses,
+    WorkOrders,
   ],
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
