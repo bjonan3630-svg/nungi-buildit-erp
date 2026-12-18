@@ -30,7 +30,6 @@ const landlordOnlyWrite: Access = ({ req: { user } }) => {
       { owner: { exists: null } },
     ],
   }
-}
 
 const leaseWriteAccess: Access = ({ req: { user } }) => {
   if (!user || !['landlord', 'manager'].includes(user.role)) return false
