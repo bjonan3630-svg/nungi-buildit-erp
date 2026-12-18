@@ -16,20 +16,17 @@ const getOwnerId = (user: any) =>
       ? user?.landlordAccount?.id
       : user?.landlordAccount
 
-// Both Landlord and Caretaker can view their estate records; Super Admin is excluded
 const tenantScopedRead: Access = ({ req: { user } }) => {
   if (!user || !['landlord', 'manager'].includes(user.role)) return false
   const ownerId = getOwnerId(user)
   return ownerId ? { owner: { equals: ownerId } } : false
 }
 
-// Only Landlords can create, edit, or delete general properties, units, receipts, utilities, expenses & work orders
 const landlordOnlyWrite: Access = ({ req: { user } }) => {
   if (!user || user.role !== 'landlord') return false
   return { owner: { equals: user.id } }
 }
 
-// Both Landlords and Caretakers can create and edit Leases ('tenants' collection)
 const leaseWriteAccess: Access = ({ req: { user } }) => {
   if (!user || !['landlord', 'manager'].includes(user.role)) return false
   const ownerId = getOwnerId(user)
@@ -41,18 +38,6 @@ const Users: CollectionConfig = {
   auth: true,
   admin: { useAsTitle: 'email', group: 'Platform Administration' },
   access: {
-    {
-  read: tenantScopedRead,
-  create: leaseWriteAccess,
-  update: leaseWriteAccess,
-  delete: landlordOnlyWrite, // Only Landlord can delete a tenant/lease
-},
-  {
-  read: tenantScopedRead,
-  create: landlordOnlyWrite,
-  update: landlordOnlyWrite,
-  delete: landlordOnlyWrite, // Only Landlord can edit or delete
-  },
     admin: ({ req: { user } }) => user?.role === 'admin',
     read: ({ req: { user } }) => {
       if (!user) return false
@@ -77,17 +62,12 @@ const Users: CollectionConfig = {
       required: true,
       defaultValue: 'landlord',
       options: [
-        { label: 'Platform Super Admin (Nungi-BuildIT — Accounts Only)', value: 'admin' },
+        { label: 'Platform Super Admin', value: 'admin' },
         { label: 'Landlord / Property Owner', value: 'landlord' },
         { label: 'Arcade Manager / Property Caretaker', value: 'manager' },
       ],
     },
-    {
-      name: 'landlordAccount',
-      type: 'relationship',
-      relationTo: 'users',
-      label: 'Assigned Landlord Account (Required if Role = Manager / Caretaker)',
-    },
+    { name: 'landlordAccount', type: 'relationship', relationTo: 'users' },
     {
       name: 'subscriptionStatus',
       type: 'select',
@@ -103,79 +83,60 @@ const Users: CollectionConfig = {
 
 const Properties: CollectionConfig = {
   slug: 'properties',
-  labels: { singular: 'Property / Arcade', plural: 'Properties & Arcades' },
   admin: { hidden: true },
   access: {
     read: tenantScopedRead,
-    create: tenantScopedWrite,
-    update: tenantScopedWrite,
-    delete: () => false,
+    create: landlordOnlyWrite,
+    update: landlordOnlyWrite,
+    delete: landlordOnlyWrite,
   },
   hooks: {
     beforeValidate: [
       ({ data, req }) => {
-        if (!data || !req.user) return data
-        if (!data.owner) {
-          data.owner =
-            req.user.role === 'landlord'
-              ? req.user.id
-              : typeof req.user.landlordAccount === 'object'
-                ? req.user.landlordAccount?.id
-                : req.user.landlordAccount || req.user.id
-        }
+        if (data && req.user && !data.owner) data.owner = getOwnerId(req.user) || req.user.id
         return data
       },
     ],
   },
   fields: [
-    { name: 'propertyName', type: 'text', required: true, label: 'Building / Arcade Name' },
+    { name: 'propertyName', type: 'text', required: true },
     {
       name: 'propertyType',
       type: 'select',
       required: true,
       defaultValue: 'arcade',
       options: [
-        { label: 'Commercial Arcade / Shopping Plaza', value: 'arcade' },
-        { label: 'Residential Apartments / Flats', value: 'apartments' },
-        { label: 'Mixed-Use (Shops Ground + Apartments Top)', value: 'mixed' },
-        { label: 'Warehouses / Stores / Yards', value: 'warehouses' },
+        { label: 'Commercial Arcade', value: 'arcade' },
+        { label: 'Residential Apartments', value: 'apartments' },
+        { label: 'Mixed-Use', value: 'mixed' },
+        { label: 'Warehouses', value: 'warehouses' },
       ],
     },
-    { name: 'location', type: 'text', required: true, label: 'Location / Street' },
+    { name: 'location', type: 'text', required: true },
     { name: 'caretakerName', type: 'text' },
     { name: 'caretakerPhone', type: 'text' },
-    { name: 'owner', type: 'relationship', relationTo: 'users', label: 'Landlord / Owner Account' },
+    { name: 'owner', type: 'relationship', relationTo: 'users' },
   ],
 }
-
 const Units: CollectionConfig = {
   slug: 'units',
-  labels: { singular: 'Shop / Apartment Unit', plural: 'Shops & Apartment Units' },
   admin: { hidden: true },
   access: {
     read: tenantScopedRead,
-    create: tenantScopedWrite,
-    update: tenantScopedWrite,
-    delete: () => false,
+    create: landlordOnlyWrite,
+    update: landlordOnlyWrite,
+    delete: landlordOnlyWrite,
   },
   hooks: {
     beforeValidate: [
       ({ data, req }) => {
-        if (!data || !req.user) return data
-        if (!data.owner) {
-          data.owner =
-            req.user.role === 'landlord'
-              ? req.user.id
-              : typeof req.user.landlordAccount === 'object'
-                ? req.user.landlordAccount?.id
-                : req.user.landlordAccount || req.user.id
-        }
+        if (data && req.user && !data.owner) data.owner = getOwnerId(req.user) || req.user.id
         return data
       },
     ],
   },
   fields: [
-    { name: 'unitCode', type: 'text', required: true, label: 'Shop / Flat Number' },
+    { name: 'unitCode', type: 'text', required: true },
     { name: 'property', type: 'relationship', relationTo: 'properties', required: true },
     {
       name: 'unitType',
@@ -183,54 +144,47 @@ const Units: CollectionConfig = {
       required: true,
       defaultValue: 'arcade_shop',
       options: [
-        { label: 'Arcade Shop / Lock-up', value: 'arcade_shop' },
-        { label: 'Basement / Wholesale Store', value: 'store' },
+        { label: 'Arcade Shop', value: 'arcade_shop' },
+        { label: 'Store', value: 'store' },
         { label: '1-Bedroom Apartment', value: '1br_apt' },
         { label: '2-Bedroom Apartment', value: '2br_apt' },
-        { label: '3-Bedroom Apartment / Penthouse', value: '3br_apt' },
-        { label: 'Studio / Single Room', value: 'studio' },
+        { label: '3-Bedroom Apartment', value: '3br_apt' },
+        { label: 'Studio', value: 'studio' },
         { label: 'Office Suite', value: 'office' },
       ],
     },
     { name: 'floorLevel', type: 'text', defaultValue: 'Ground Floor' },
-    { name: 'monthlyRentUGX', type: 'number', required: true, label: 'Monthly Rent Rate (UGX)' },
-    { name: 'yakaMeterNumber', type: 'text', label: 'Yaka Electricity Meter #' },
-    { name: 'nwscMeterNumber', type: 'text', label: 'NWSC Water Meter #' },
+    { name: 'monthlyRentUGX', type: 'number', required: true },
+    { name: 'yakaMeterNumber', type: 'text' },
+    { name: 'nwscMeterNumber', type: 'text' },
     {
       name: 'occupancyStatus',
       type: 'select',
       defaultValue: 'vacant',
       options: [
-        { label: 'Vacant / Available', value: 'vacant' },
+        { label: 'Vacant', value: 'vacant' },
         { label: 'Occupied', value: 'occupied' },
-        { label: 'Under Maintenance / Renovation', value: 'maintenance' },
+        { label: 'Maintenance', value: 'maintenance' },
       ],
     },
     { name: 'owner', type: 'relationship', relationTo: 'users' },
   ],
 }
+
 const Tenants: CollectionConfig = {
   slug: 'tenants',
-  labels: { singular: 'Tenant & Lease', plural: 'Tenants & Leases' },
   admin: { hidden: true },
   access: {
     read: tenantScopedRead,
-    create: tenantScopedWrite,
-    update: tenantScopedWrite,
-    delete: () => false,
+    create: leaseWriteAccess,
+    update: leaseWriteAccess,
+    delete: landlordOnlyWrite,
   },
   hooks: {
     beforeValidate: [
       ({ data, originalDoc, req }) => {
         if (!data) return data
-        if (req.user && !data.owner) {
-          data.owner =
-            req.user.role === 'landlord'
-              ? req.user.id
-              : typeof req.user.landlordAccount === 'object'
-                ? req.user.landlordAccount?.id
-                : req.user.landlordAccount || req.user.id
-        }
+        if (req.user && !data.owner) data.owner = getOwnerId(req.user) || req.user.id
         const deposit = Number(data.securityDepositUGX ?? originalDoc?.securityDepositUGX ?? 0)
         const deductions = Number(data.damageDeductionsUGX ?? originalDoc?.damageDeductionsUGX ?? 0)
         data.depositRefundedUGX = Math.max(0, deposit - deductions)
@@ -243,24 +197,19 @@ const Tenants: CollectionConfig = {
         const unitId = typeof doc.unit === 'object' ? doc.unit?.id : doc.unit
         if (!unitId) return doc
         const newStatus = doc.leaseStatus === 'active' ? 'occupied' : 'vacant'
-        await req.payload.update({
-          collection: 'units',
-          id: unitId,
-          data: { occupancyStatus: newStatus },
-          req,
-        })
+        await req.payload.update({ collection: 'units', id: unitId, data: { occupancyStatus: newStatus }, req })
         return doc
       },
     ],
   },
   fields: [
-    { name: 'tenantName', type: 'text', required: true, label: 'Tenant Full Name / Business Name' },
-    { name: 'tenantPhone', type: 'text', required: true, label: 'Phone / WhatsApp Number' },
-    { name: 'ninOrTin', type: 'text', label: 'National ID (NIN) or URA TIN' },
+    { name: 'tenantName', type: 'text', required: true },
+    { name: 'tenantPhone', type: 'text', required: true },
+    { name: 'ninOrTin', type: 'text' },
     { name: 'unit', type: 'relationship', relationTo: 'units', required: true },
     { name: 'leaseStartDate', type: 'date', required: true },
     { name: 'leaseEndDate', type: 'date' },
-    { name: 'securityDepositUGX', type: 'number', defaultValue: 0, label: 'Security Deposit Paid (UGX)' },
+    { name: 'securityDepositUGX', type: 'number', defaultValue: 0 },
     {
       name: 'leaseStatus',
       type: 'select',
@@ -270,46 +219,33 @@ const Tenants: CollectionConfig = {
         { label: 'Vacated / Moved Out', value: 'vacated' },
       ],
     },
-    { name: 'moveOutDate', type: 'date', label: 'Actual Move-Out Date' },
-    { name: 'damageDeductionsUGX', type: 'number', defaultValue: 0, min: 0, label: 'Move-Out Damages & Cleaning Deductions (UGX)' },
-    { name: 'damageNotes', type: 'text', label: 'Damage Inspection Notes' },
-    { name: 'depositRefundedUGX', type: 'number', defaultValue: 0, label: 'Net Deposit Refundable (UGX)', admin: { readOnly: true } },
-    { name: 'extraDamageOwedUGX', type: 'number', defaultValue: 0, label: 'Extra Damage Owed by Tenant (UGX)', admin: { readOnly: true } },
+    { name: 'moveOutDate', type: 'date' },
+    { name: 'damageDeductionsUGX', type: 'number', defaultValue: 0, min: 0 },
+    { name: 'damageNotes', type: 'text' },
+    { name: 'depositRefundedUGX', type: 'number', defaultValue: 0, admin: { readOnly: true } },
+    { name: 'extraDamageOwedUGX', type: 'number', defaultValue: 0, admin: { readOnly: true } },
     { name: 'owner', type: 'relationship', relationTo: 'users' },
   ],
 }
 
 const RentPayments: CollectionConfig = {
   slug: 'rent-payments',
-  labels: { singular: 'Rent Payment / Receipt', plural: 'Rent Collections & Receipts' },
   admin: { hidden: true },
   access: {
     read: tenantScopedRead,
-    create: tenantScopedWrite,
-    update: tenantScopedWrite,
-    delete: () => false,
+    create: landlordOnlyWrite,
+    update: landlordOnlyWrite,
+    delete: landlordOnlyWrite,
   },
   hooks: {
     beforeValidate: [
       async ({ data, operation, req }) => {
         if (!data) return data
-        if (req.user && !data.owner) {
-          data.owner =
-            req.user.role === 'landlord'
-              ? req.user.id
-              : typeof req.user.landlordAccount === 'object'
-                ? req.user.landlordAccount?.id
-                : req.user.landlordAccount || req.user.id
-        }
+        if (req.user && !data.owner) data.owner = getOwnerId(req.user) || req.user.id
         if (operation === 'create' && (!data.receiptNumber || String(data.receiptNumber).trim() === '')) {
           const yr = data.paymentDate ? new Date(data.paymentDate).getFullYear() : new Date().getFullYear()
           const prefix = `NBI-RCT-${yr}-`
-          const existing = await req.payload.find({
-            collection: 'rent-payments',
-            where: { receiptNumber: { like: prefix } },
-            limit: 3000,
-            req,
-          })
+          const existing = await req.payload.find({ collection: 'rent-payments', where: { receiptNumber: { like: prefix } }, limit: 3000, req })
           let maxSeq = 0
           for (const doc of existing.docs) {
             const match = String(doc.receiptNumber || '').match(/(\d+)$/)
@@ -320,22 +256,18 @@ const RentPayments: CollectionConfig = {
           }
           data.receiptNumber = `${prefix}${String(maxSeq + 1).padStart(3, '0')}`
         }
-
         const expected = Number(data.rentExpectedUGX || 0)
         const paid = Number(data.amountPaidUGX || 0)
         data.balanceDueUGX = Math.max(0, expected - paid)
-
         if (expected > 0) {
-          if (paid >= expected) data.paymentStatus = 'paid'
-          else if (paid > 0) data.paymentStatus = 'partial'
-          else data.paymentStatus = 'arrears'
+          data.paymentStatus = paid >= expected ? 'paid' : paid > 0 ? 'partial' : 'arrears'
         }
         return data
       },
     ],
   },
   fields: [
-    { name: 'receiptNumber', type: 'text', label: 'Receipt #', admin: { readOnly: true } },
+    { name: 'receiptNumber', type: 'text', admin: { readOnly: true } },
     { name: 'paymentDate', type: 'date', required: true },
     { name: 'billingPeriod', type: 'text', required: true, defaultValue: 'December 2026' },
     { name: 'tenant', type: 'relationship', relationTo: 'tenants', required: true },
@@ -351,8 +283,8 @@ const RentPayments: CollectionConfig = {
       options: [
         { label: 'MTN Mobile Money', value: 'mtn_momo' },
         { label: 'Airtel Money', value: 'airtel_money' },
-        { label: 'Bank Deposit / Transfer', value: 'bank' },
-        { label: 'Cash at Caretaker Office', value: 'cash' },
+        { label: 'Bank Deposit', value: 'bank' },
+        { label: 'Cash', value: 'cash' },
       ],
     },
     { name: 'transactionRef', type: 'text' },
@@ -362,8 +294,8 @@ const RentPayments: CollectionConfig = {
       defaultValue: 'paid',
       options: [
         { label: 'Paid in Full', value: 'paid' },
-        { label: 'Partial Installment', value: 'partial' },
-        { label: 'Unpaid / Arrears', value: 'arrears' },
+        { label: 'Partial', value: 'partial' },
+        { label: 'Arrears', value: 'arrears' },
       ],
     },
     { name: 'notes', type: 'textarea' },
@@ -372,29 +304,19 @@ const RentPayments: CollectionConfig = {
 }
 const Utilities: CollectionConfig = {
   slug: 'utilities',
-  labels: { singular: 'Yaka / Water Bill', plural: 'Yaka & NWSC Utilities' },
   admin: { hidden: true },
   access: {
     read: tenantScopedRead,
-    create: tenantScopedWrite,
-    update: tenantScopedWrite,
-    delete: () => false,
+    create: landlordOnlyWrite,
+    update: landlordOnlyWrite,
+    delete: landlordOnlyWrite,
   },
   hooks: {
     beforeValidate: [
       ({ data, req }) => {
         if (!data) return data
-        if (req.user && !data.owner) {
-          data.owner =
-            req.user.role === 'landlord'
-              ? req.user.id
-              : typeof req.user.landlordAccount === 'object'
-                ? req.user.landlordAccount?.id
-                : req.user.landlordAccount || req.user.id
-        }
-        const billed = Number(data.amountBilledUGX || 0)
-        const paid = Number(data.amountPaidUGX || 0)
-        data.utilityArrearsUGX = Math.max(0, billed - paid)
+        if (req.user && !data.owner) data.owner = getOwnerId(req.user) || req.user.id
+        data.utilityArrearsUGX = Math.max(0, Number(data.amountBilledUGX || 0) - Number(data.amountPaidUGX || 0))
         return data
       },
     ],
@@ -409,9 +331,9 @@ const Utilities: CollectionConfig = {
       required: true,
       defaultValue: 'yaka',
       options: [
-        { label: 'Electricity (Yaka / UEDCL)', value: 'yaka' },
-        { label: 'Water (NWSC)', value: 'nwsc' },
-        { label: 'Security & Garbage Fee', value: 'security_garbage' },
+        { label: 'Yaka', value: 'yaka' },
+        { label: 'NWSC', value: 'nwsc' },
+        { label: 'Security & Garbage', value: 'security_garbage' },
       ],
     },
     { name: 'amountBilledUGX', type: 'number', required: true },
@@ -423,26 +345,17 @@ const Utilities: CollectionConfig = {
 
 const BuildingExpenses: CollectionConfig = {
   slug: 'expenses',
-  labels: { singular: 'Building Expense', plural: 'Caretaker & Building Expenses' },
   admin: { hidden: true },
   access: {
     read: tenantScopedRead,
-    create: tenantScopedWrite,
-    update: tenantScopedWrite,
-    delete: () => false,
+    create: landlordOnlyWrite,
+    update: landlordOnlyWrite,
+    delete: landlordOnlyWrite,
   },
   hooks: {
     beforeValidate: [
       ({ data, req }) => {
-        if (!data) return data
-        if (req.user && !data.owner) {
-          data.owner =
-            req.user.role === 'landlord'
-              ? req.user.id
-              : typeof req.user.landlordAccount === 'object'
-                ? req.user.landlordAccount?.id
-                : req.user.landlordAccount || req.user.id
-        }
+        if (data && req.user && !data.owner) data.owner = getOwnerId(req.user) || req.user.id
         return data
       },
     ],
@@ -455,11 +368,11 @@ const BuildingExpenses: CollectionConfig = {
       type: 'select',
       required: true,
       options: [
-        { label: 'Plumbing, Electrical & Building Repairs', value: 'repairs' },
-        { label: 'Security Guards & Cleaning Staff', value: 'security_cleaning' },
-        { label: 'Common Area Yaka / Water / Generator Fuel', value: 'common_utilities' },
-        { label: 'KCCA Property Rates & URA Rental Tax', value: 'taxes_kcca' },
-        { label: 'Caretaker Allowance & Office Supplies', value: 'caretaker_admin' },
+        { label: 'Repairs & Maintenance', value: 'repairs' },
+        { label: 'Security & Cleaning', value: 'security_cleaning' },
+        { label: 'Common Utilities', value: 'common_utilities' },
+        { label: 'KCCA & URA Tax', value: 'taxes_kcca' },
+        { label: 'Caretaker Admin', value: 'caretaker_admin' },
       ],
     },
     { name: 'description', type: 'text', required: true },
@@ -471,35 +384,22 @@ const BuildingExpenses: CollectionConfig = {
 
 const WorkOrders: CollectionConfig = {
   slug: 'work-orders',
-  labels: { singular: 'Work Order / Repair Ticket', plural: 'Work Orders & Maintenance' },
   admin: { hidden: true },
   access: {
     read: tenantScopedRead,
-    create: tenantScopedWrite,
-    update: tenantScopedWrite,
-    delete: () => false,
+    create: landlordOnlyWrite,
+    update: landlordOnlyWrite,
+    delete: landlordOnlyWrite,
   },
   hooks: {
     beforeValidate: [
       async ({ data, operation, req }) => {
         if (!data) return data
-        if (req.user && !data.owner) {
-          data.owner =
-            req.user.role === 'landlord'
-              ? req.user.id
-              : typeof req.user.landlordAccount === 'object'
-                ? req.user.landlordAccount?.id
-                : req.user.landlordAccount || req.user.id
-        }
+        if (req.user && !data.owner) data.owner = getOwnerId(req.user) || req.user.id
         if (operation === 'create' && (!data.ticketNumber || String(data.ticketNumber).trim() === '')) {
           const yr = data.reportedDate ? new Date(data.reportedDate).getFullYear() : new Date().getFullYear()
           const prefix = `NBI-WO-${yr}-`
-          const existing = await req.payload.find({
-            collection: 'work-orders',
-            where: { ticketNumber: { like: prefix } },
-            limit: 3000,
-            req,
-          })
+          const existing = await req.payload.find({ collection: 'work-orders', where: { ticketNumber: { like: prefix } }, limit: 3000, req })
           let maxSeq = 0
           for (const doc of existing.docs) {
             const match = String(doc.ticketNumber || '').match(/(\d+)$/)
@@ -518,7 +418,6 @@ const WorkOrders: CollectionConfig = {
         const actualCost = Number(doc.actualCostUGX || 0)
         const propertyId = typeof doc.property === 'object' ? doc.property?.id : doc.property
         const ownerId = typeof doc.owner === 'object' ? doc.owner?.id : doc.owner
-
         if (doc.status === 'completed' && actualCost > 0 && !doc.expenseLogged && propertyId) {
           await req.payload.create({
             collection: 'expenses',
@@ -533,12 +432,7 @@ const WorkOrders: CollectionConfig = {
             },
             req,
           })
-          await req.payload.update({
-            collection: 'work-orders',
-            id: doc.id,
-            data: { expenseLogged: true },
-            req,
-          })
+          await req.payload.update({ collection: 'work-orders', id: doc.id, data: { expenseLogged: true }, req })
         }
         return doc
       },
@@ -556,10 +450,10 @@ const WorkOrders: CollectionConfig = {
       defaultValue: 'plumbing_electrical',
       options: [
         { label: 'Plumbing & Water Leaks', value: 'plumbing_electrical' },
-        { label: 'Electrical, Lights & Yaka Wiring', value: 'electrical' },
-        { label: 'Doors, Locks, Windows & Painting', value: 'carpentry_painting' },
-        { label: 'Roofing, Drainage & Masonry', value: 'structural' },
-        { label: 'Cleaning, Pest Control & Compound', value: 'cleaning_pest' },
+        { label: 'Electrical', value: 'electrical' },
+        { label: 'Carpentry & Painting', value: 'carpentry_painting' },
+        { label: 'Structural', value: 'structural' },
+        { label: 'Cleaning & Pest', value: 'cleaning_pest' },
       ],
     },
     {
@@ -568,8 +462,8 @@ const WorkOrders: CollectionConfig = {
       required: true,
       defaultValue: 'normal',
       options: [
-        { label: 'Urgent (Immediate Action)', value: 'urgent' },
-        { label: 'High Priority', value: 'high' },
+        { label: 'Urgent', value: 'urgent' },
+        { label: 'High', value: 'high' },
         { label: 'Normal', value: 'normal' },
       ],
     },
@@ -584,9 +478,9 @@ const WorkOrders: CollectionConfig = {
       required: true,
       defaultValue: 'open',
       options: [
-        { label: 'Open / Reported', value: 'open' },
+        { label: 'Open', value: 'open' },
         { label: 'In Progress', value: 'in_progress' },
-        { label: 'Completed (Logs Expense)', value: 'completed' },
+        { label: 'Completed', value: 'completed' },
       ],
     },
     { name: 'expenseLogged', type: 'checkbox', defaultValue: false, admin: { readOnly: true } },
@@ -596,30 +490,9 @@ const WorkOrders: CollectionConfig = {
 
 export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || 'nungi-buildit-erp-secret-key',
-  db: postgresAdapter({
-    push: true,
-    pool: {
-      connectionString: process.env.DATABASE_URL || '',
-    },
-  }),
+  db: postgresAdapter({ push: true, pool: { connectionString: process.env.DATABASE_URL || '' } }),
   editor: lexicalEditor(),
-  admin: {
-    user: Users.slug,
-    meta: {
-      titleSuffix: '— Nungi-BuildIT Account Admin',
-    },
-  },
-  collections: [
-    Users,
-    Properties,
-    Units,
-    Tenants,
-    RentPayments,
-    Utilities,
-    BuildingExpenses,
-    WorkOrders,
-  ],
-  typescript: {
-    outputFile: path.resolve(dirname, 'payload-types.ts'),
-  },
+  admin: { user: Users.slug, meta: { titleSuffix: '— Nungi-BuildIT Account Admin' } },
+  collections: [Users, Properties, Units, Tenants, RentPayments, Utilities, BuildingExpenses, WorkOrders],
+  typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
 })
