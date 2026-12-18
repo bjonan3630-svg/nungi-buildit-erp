@@ -24,7 +24,7 @@ const tenantScopedRead: Access = ({ req: { user } }) => {
 
 const landlordOnlyWrite: Access = ({ req: { user } }) => {
   if (!user || user.role !== 'landlord') return false
-  return {
+  return true {
     or: [
       { owner: { equals: user.id } },
       { owner: { exists: null } },
@@ -89,6 +89,7 @@ const Users: CollectionConfig = {
 const Properties: CollectionConfig = {
   slug: 'properties',
   admin: { hidden: true },
+  lockDocuments: false,
   access: {
     read: tenantScopedRead,
     create: landlordOnlyWrite,
