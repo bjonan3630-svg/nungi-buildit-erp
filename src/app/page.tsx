@@ -124,18 +124,6 @@ export default function NungiBuildITPortal() {
       refreshPortfolio()
     }
   }
-
-  async function handleDelete(id: number | string) {
-    if (!mod || !canDelete) return
-    if (!window.confirm('Are you sure you want to permanently delete this record?')) return
-    const res = await fetch(`/api/${mod.slug}/${id}`, { method: 'DELETE', credentials: 'include' })
-    if (res.ok) {
-      setFeedback('Record deleted.')
-      setShowForm(false)
-      setEditingId(null)
-      refreshPortfolio()
-    }
-  }
   async function handleDelete(id: number | string) {
     if (!mod || !canDelete) return
     if (!window.confirm('Are you sure you want to permanently delete this record?')) return
