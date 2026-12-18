@@ -23,6 +23,7 @@ export default function NungiBuildITPortal() {
   const [editingId, setEditingId] = useState<any>(null)
   const [formValues, setFormValues] = useState<Record<string, any>>({})
   const [feedback, setFeedback] = useState('')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     fetch('/api/users/me', { credentials: 'include' }).then((r) => r.json()).then((d) => { if (d?.user) setUser(d.user) }).finally(() => setAuthChecked(true))
