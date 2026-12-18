@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 
-export function TaxRevenueTab({
+export function UgandaTaxTab({
   payments,
   expenses,
   isLandlord,
@@ -20,12 +20,10 @@ export function TaxRevenueTab({
   const grossRentalIncome = yearPayments.reduce((s, p) => s + Number(p.amountPaidUGX || 0), 0)
   const loggedExpenses = yearExpenses.reduce((s, e) => s + Number(e.amountUGX || 0), 0)
 
-  // Uganda Income Tax Act (Cap. 340) Rental Tax Computation
   const individualThreshold = 2820000
   const individualTaxable = Math.max(0, grossRentalIncome - individualThreshold)
   const individualTaxPayable = Math.round(individualTaxable * 0.12)
 
-  // Company Rental Tax: 30% on net income, allowable expenses capped at 50% of gross rent
   const maxDeductibleCap = Math.round(grossRentalIncome * 0.5)
   const allowableExpenses = Math.min(loggedExpenses, maxDeductibleCap)
   const companyChargeableIncome = Math.max(0, grossRentalIncome - allowableExpenses)
@@ -39,7 +37,7 @@ export function TaxRevenueTab({
         <div>
           <h2 style={{ margin: 0, fontSize: '1.35rem', color: '#0f172a' }}>Uganda Rental Tax (URA) Automation</h2>
           <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
-            Computed under the Uganda Income Tax Act (Cap. 340) • {!isLandlord && 'View-Only Caretaker Access'}
+            Uganda Income Tax Act (Cap. 340) • {!isLandlord && 'View-Only Caretaker Access'}
           </div>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
@@ -76,7 +74,7 @@ export function TaxRevenueTab({
       </div>
 
       <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px', fontSize: '0.86rem', color: '#334155', lineHeight: 1.6 }}>
-        <strong style={{ color: '#0f172a', display: 'block', marginBottom: '6px' }}>URA Computation Breakdown ({taxpayerType === 'individual' ? 'Individual Taxpayer' : 'Corporate / Non-Individual Taxpayer'}):</strong>
+        <strong style={{ color: '#0f172a', display: 'block', marginBottom: '6px' }}>URA Computation Breakdown ({taxpayerType === 'individual' ? 'Individual Taxpayer' : 'Corporate Taxpayer'}):</strong>
         {taxpayerType === 'individual' ? (
           <div>
             • Gross Annual Rental Income: <strong>UGX {grossRentalIncome.toLocaleString('en-US')}</strong><br />
@@ -87,7 +85,7 @@ export function TaxRevenueTab({
         ) : (
           <div>
             • Gross Annual Rental Income: <strong>UGX {grossRentalIncome.toLocaleString('en-US')}</strong><br />
-            • Total Logged Building Expenses: <strong>UGX {loggedExpenses.toLocaleString('en-US')}</strong> (Statutory 50% Cap: <strong>UGX {maxDeductibleCap.toLocaleString('en-US')}</strong>)<br />
+            • Logged Building Expenses: <strong>UGX {loggedExpenses.toLocaleString('en-US')}</strong> (50% Cap: <strong>UGX {maxDeductibleCap.toLocaleString('en-US')}</strong>)<br />
             • Chargeable Net Rental Income: <strong>UGX {companyChargeableIncome.toLocaleString('en-US')}</strong><br />
             • URA Corporate Rental Tax @ 30%: <strong>UGX {companyTaxPayable.toLocaleString('en-US')}</strong>
           </div>
