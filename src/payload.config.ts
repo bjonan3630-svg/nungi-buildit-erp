@@ -91,6 +91,7 @@ const Properties: CollectionConfig = {
   slug: 'properties',
   admin: { hidden: true },
   lockDocuments: false,
+
   access: {
     read: tenantScopedRead,
     create: landlordOnlyWrite,
