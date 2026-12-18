@@ -203,18 +203,30 @@ const Tenants: CollectionConfig = {
           collection: 'rent-payments',
           where: { tenant: { equals: id } },
           limit: 1000,
+          overrideAccess: true,
           req,
         })
         for (const pay of linkedPayments.docs) {
-          await req.payload.delete({ collection: 'rent-payments', id: pay.id, req })
+          await req.payload.delete({
+            collection: 'rent-payments',
+            id: pay.id,
+            overrideAccess: true,
+            req,
+          })
         }
-        const tenantDoc = await req.payload.findByID({ collection: 'tenants', id, req })
+        const tenantDoc = await req.payload.findByID({
+          collection: 'tenants',
+          id,
+          overrideAccess: true,
+          req,
+        })
         const unitId = typeof tenantDoc?.unit === 'object' ? tenantDoc?.unit?.id : tenantDoc?.unit
         if (unitId) {
           await req.payload.update({
             collection: 'units',
             id: unitId,
             data: { occupancyStatus: 'vacant' },
+            overrideAccess: true,
             req,
           })
         }
