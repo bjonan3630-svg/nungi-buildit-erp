@@ -9,19 +9,30 @@ const dirname = path.dirname(filename)
 
 const isSuperAdmin: Access = ({ req: { user } }) => user?.role === 'admin'
 
+// Strictly scoped to the Landlord or their assigned Manager/Caretaker.
+// Super Admins ('admin') are intentionally excluded from reading client finances/records.
 const tenantScopedRead: Access = ({ req: { user } }) => {
   if (!user) return false
-  if (user.role === 'admin') return true
-  const ownerId = user.role === 'landlord' ? user.id : typeof user.landlordAccount === 'object' ? user.landlordAccount?.id : user.landlordAccount
+  if (!['landlord', 'manager'].includes(user.role)) return false
+  const ownerId =
+    user.role === 'landlord'
+      ? user.id
+      : typeof user.landlordAccount === 'object'
+        ? user.landlordAccount?.id
+        : user.landlordAccount
   if (!ownerId) return false
   return { owner: { equals: ownerId } }
 }
 
 const tenantScopedWrite: Access = ({ req: { user } }) => {
   if (!user) return false
-  if (user.role === 'admin') return true
   if (!['landlord', 'manager'].includes(user.role)) return false
-  const ownerId = user.role === 'landlord' ? user.id : typeof user.landlordAccount === 'object' ? user.landlordAccount?.id : user.landlordAccount
+  const ownerId =
+    user.role === 'landlord'
+      ? user.id
+      : typeof user.landlordAccount === 'object'
+        ? user.landlordAccount?.id
+        : user.landlordAccount
   if (!ownerId) return false
   return { owner: { equals: ownerId } }
 }
@@ -53,9 +64,9 @@ const Users: CollectionConfig = {
       name: 'role',
       type: 'select',
       required: true,
-      defaultValue: 'admin',
+      defaultValue: 'landlord',
       options: [
-        { label: 'Platform Super Admin (Nungi-BuildIT)', value: 'admin' },
+        { label: 'Platform Super Admin (Nungi-BuildIT — Accounts Only)', value: 'admin' },
         { label: 'Landlord / Property Owner', value: 'landlord' },
         { label: 'Arcade Manager / Property Caretaker', value: 'manager' },
       ],
@@ -82,12 +93,12 @@ const Users: CollectionConfig = {
 const Properties: CollectionConfig = {
   slug: 'properties',
   labels: { singular: 'Property / Arcade', plural: 'Properties & Arcades' },
-  admin: { useAsTitle: 'propertyName', group: '1. Estates, Arcades & Units' },
+  admin: { hidden: true },
   access: {
     read: tenantScopedRead,
     create: tenantScopedWrite,
     update: tenantScopedWrite,
-    delete: isSuperAdmin,
+    delete: () => false,
   },
   hooks: {
     beforeValidate: [
@@ -119,7 +130,7 @@ const Properties: CollectionConfig = {
         { label: 'Warehouses / Stores / Yards', value: 'warehouses' },
       ],
     },
-    { name: 'location', type: 'text', required: true, label: 'Location / Street (e.g. Kikuubo, Ntinda)' },
+    { name: 'location', type: 'text', required: true, label: 'Location / Street' },
     { name: 'caretakerName', type: 'text' },
     { name: 'caretakerPhone', type: 'text' },
     { name: 'owner', type: 'relationship', relationTo: 'users', label: 'Landlord / Owner Account' },
@@ -129,12 +140,12 @@ const Properties: CollectionConfig = {
 const Units: CollectionConfig = {
   slug: 'units',
   labels: { singular: 'Shop / Apartment Unit', plural: 'Shops & Apartment Units' },
-  admin: { useAsTitle: 'unitCode', group: '1. Estates, Arcades & Units' },
+  admin: { hidden: true },
   access: {
     read: tenantScopedRead,
     create: tenantScopedWrite,
     update: tenantScopedWrite,
-    delete: isSuperAdmin,
+    delete: () => false,
   },
   hooks: {
     beforeValidate: [
@@ -153,7 +164,7 @@ const Units: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'unitCode', type: 'text', required: true, label: 'Shop / Flat Number (e.g. Shop G-04, Apt 2B)' },
+    { name: 'unitCode', type: 'text', required: true, label: 'Shop / Flat Number' },
     { name: 'property', type: 'relationship', relationTo: 'properties', required: true },
     {
       name: 'unitType',
@@ -172,8 +183,8 @@ const Units: CollectionConfig = {
     },
     { name: 'floorLevel', type: 'text', defaultValue: 'Ground Floor' },
     { name: 'monthlyRentUGX', type: 'number', required: true, label: 'Monthly Rent Rate (UGX)' },
-    { name: 'yakaMeterNumber', type: 'text', label: 'Yaka Electricity Meter # (Optional)' },
-    { name: 'nwscMeterNumber', type: 'text', label: 'NWSC Water Meter # (Optional)' },
+    { name: 'yakaMeterNumber', type: 'text', label: 'Yaka Electricity Meter #' },
+    { name: 'nwscMeterNumber', type: 'text', label: 'NWSC Water Meter #' },
     {
       name: 'occupancyStatus',
       type: 'select',
@@ -190,12 +201,12 @@ const Units: CollectionConfig = {
 const Tenants: CollectionConfig = {
   slug: 'tenants',
   labels: { singular: 'Tenant & Lease', plural: 'Tenants & Leases' },
-  admin: { useAsTitle: 'tenantName', group: '1. Estates, Arcades & Units' },
+  admin: { hidden: true },
   access: {
     read: tenantScopedRead,
     create: tenantScopedWrite,
     update: tenantScopedWrite,
-    delete: isSuperAdmin,
+    delete: () => false,
   },
   hooks: {
     beforeValidate: [
@@ -260,12 +271,12 @@ const Tenants: CollectionConfig = {
 const RentPayments: CollectionConfig = {
   slug: 'rent-payments',
   labels: { singular: 'Rent Payment / Receipt', plural: 'Rent Collections & Receipts' },
-  admin: { useAsTitle: 'receiptNumber', group: '2. Rent Collections & Utilities' },
+  admin: { hidden: true },
   access: {
     read: tenantScopedRead,
     create: tenantScopedWrite,
     update: tenantScopedWrite,
-    delete: isSuperAdmin,
+    delete: () => false,
   },
   hooks: {
     beforeValidate: [
@@ -313,14 +324,14 @@ const RentPayments: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'receiptNumber', type: 'text', label: 'Receipt # (Auto-generated)', admin: { readOnly: true } },
+    { name: 'receiptNumber', type: 'text', label: 'Receipt #', admin: { readOnly: true } },
     { name: 'paymentDate', type: 'date', required: true },
-    { name: 'billingPeriod', type: 'text', required: true, defaultValue: 'December 2026', label: 'Rent Month / Period' },
+    { name: 'billingPeriod', type: 'text', required: true, defaultValue: 'December 2026' },
     { name: 'tenant', type: 'relationship', relationTo: 'tenants', required: true },
     { name: 'unit', type: 'relationship', relationTo: 'units', required: true },
-    { name: 'rentExpectedUGX', type: 'number', required: true, label: 'Rent Due for Period (UGX)' },
-    { name: 'amountPaidUGX', type: 'number', required: true, label: 'Amount Paid Now (UGX)' },
-    { name: 'balanceDueUGX', type: 'number', label: 'Arrears / Balance Due (UGX)', admin: { readOnly: true } },
+    { name: 'rentExpectedUGX', type: 'number', required: true },
+    { name: 'amountPaidUGX', type: 'number', required: true },
+    { name: 'balanceDueUGX', type: 'number', admin: { readOnly: true } },
     {
       name: 'paymentMethod',
       type: 'select',
@@ -333,7 +344,7 @@ const RentPayments: CollectionConfig = {
         { label: 'Cash at Caretaker Office', value: 'cash' },
       ],
     },
-    { name: 'transactionRef', type: 'text', label: 'MoMo / Bank Transaction ID' },
+    { name: 'transactionRef', type: 'text' },
     {
       name: 'paymentStatus',
       type: 'select',
@@ -351,12 +362,12 @@ const RentPayments: CollectionConfig = {
 const Utilities: CollectionConfig = {
   slug: 'utilities',
   labels: { singular: 'Yaka / Water Bill', plural: 'Yaka & NWSC Utilities' },
-  admin: { useAsTitle: 'billingMonth', group: '2. Rent Collections & Utilities' },
+  admin: { hidden: true },
   access: {
     read: tenantScopedRead,
     create: tenantScopedWrite,
     update: tenantScopedWrite,
-    delete: isSuperAdmin,
+    delete: () => false,
   },
   hooks: {
     beforeValidate: [
@@ -392,9 +403,9 @@ const Utilities: CollectionConfig = {
         { label: 'Security & Garbage Fee', value: 'security_garbage' },
       ],
     },
-    { name: 'amountBilledUGX', type: 'number', required: true, label: 'Bill Share (UGX)' },
-    { name: 'amountPaidUGX', type: 'number', required: true, defaultValue: 0, label: 'Amount Paid (UGX)' },
-    { name: 'utilityArrearsUGX', type: 'number', label: 'Utility Arrears Due (UGX)', admin: { readOnly: true } },
+    { name: 'amountBilledUGX', type: 'number', required: true },
+    { name: 'amountPaidUGX', type: 'number', required: true, defaultValue: 0 },
+    { name: 'utilityArrearsUGX', type: 'number', admin: { readOnly: true } },
     { name: 'owner', type: 'relationship', relationTo: 'users' },
   ],
 }
@@ -402,12 +413,12 @@ const Utilities: CollectionConfig = {
 const BuildingExpenses: CollectionConfig = {
   slug: 'expenses',
   labels: { singular: 'Building Expense', plural: 'Caretaker & Building Expenses' },
-  admin: { useAsTitle: 'description', group: '3. Maintenance & Landlord Accounts' },
+  admin: { hidden: true },
   access: {
     read: tenantScopedRead,
     create: tenantScopedWrite,
     update: tenantScopedWrite,
-    delete: isSuperAdmin,
+    delete: () => false,
   },
   hooks: {
     beforeValidate: [
@@ -442,7 +453,7 @@ const BuildingExpenses: CollectionConfig = {
     },
     { name: 'description', type: 'text', required: true },
     { name: 'paidTo', type: 'text', required: true },
-    { name: 'amountUGX', type: 'number', required: true, label: 'Amount Paid (UGX)' },
+    { name: 'amountUGX', type: 'number', required: true },
     { name: 'owner', type: 'relationship', relationTo: 'users' },
   ],
 }
@@ -450,12 +461,12 @@ const BuildingExpenses: CollectionConfig = {
 const WorkOrders: CollectionConfig = {
   slug: 'work-orders',
   labels: { singular: 'Work Order / Repair Ticket', plural: 'Work Orders & Maintenance' },
-  admin: { useAsTitle: 'ticketNumber', group: '3. Maintenance & Landlord Accounts' },
+  admin: { hidden: true },
   access: {
     read: tenantScopedRead,
     create: tenantScopedWrite,
     update: tenantScopedWrite,
-    delete: isSuperAdmin,
+    delete: () => false,
   },
   hooks: {
     beforeValidate: [
@@ -523,10 +534,10 @@ const WorkOrders: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'ticketNumber', type: 'text', label: 'Ticket # (Auto-generated)', admin: { readOnly: true } },
+    { name: 'ticketNumber', type: 'text', admin: { readOnly: true } },
     { name: 'reportedDate', type: 'date', required: true },
     { name: 'property', type: 'relationship', relationTo: 'properties', required: true },
-    { name: 'unit', type: 'relationship', relationTo: 'units', label: 'Affected Unit / Shop (Optional)' },
+    { name: 'unit', type: 'relationship', relationTo: 'units' },
     {
       name: 'category',
       type: 'select',
@@ -551,11 +562,11 @@ const WorkOrders: CollectionConfig = {
         { label: 'Normal', value: 'normal' },
       ],
     },
-    { name: 'issueDescription', type: 'text', required: true, label: 'Issue / Repair Description' },
-    { name: 'assignedTechnician', type: 'text', label: 'Assigned Technician / Subcontractor' },
-    { name: 'technicianPhone', type: 'text', label: 'Technician WhatsApp / Phone' },
-    { name: 'estimatedCostUGX', type: 'number', defaultValue: 0, label: 'Estimated Cost (UGX)' },
-    { name: 'actualCostUGX', type: 'number', defaultValue: 0, label: 'Actual Cost Paid (UGX — auto-logs to Expenses when Completed)' },
+    { name: 'issueDescription', type: 'text', required: true },
+    { name: 'assignedTechnician', type: 'text' },
+    { name: 'technicianPhone', type: 'text' },
+    { name: 'estimatedCostUGX', type: 'number', defaultValue: 0 },
+    { name: 'actualCostUGX', type: 'number', defaultValue: 0 },
     {
       name: 'status',
       type: 'select',
@@ -584,7 +595,7 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     meta: {
-      titleSuffix: '— Nungi-BuildIT ERP',
+      titleSuffix: '— Nungi-BuildIT Account Admin',
     },
   },
   collections: [
