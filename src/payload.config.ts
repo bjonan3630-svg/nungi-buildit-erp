@@ -27,7 +27,7 @@ const landlordOnlyWrite: Access = ({ req: { user } }) => {
   return {
     or: [
       { owner: { equals: user.id } },
-      { owner: { exists: false } },
+      { owner: { exists: null } },
     ],
   }
 }
