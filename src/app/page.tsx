@@ -15,11 +15,21 @@ type FieldDef = {
   relationLabelKey?: string
 }
 
+type ColDef = {
+  key: string
+  label: string
+  isUGX?: boolean
+  relationKey?: string
+  defaultHidden?: boolean
+}
+
 type ModuleDef = {
   slug: string
   title: string
+  shortLabel: string
+  icon: string
   badge: string
-  summaryCols: { key: string; label: string; isUGX?: boolean; relationKey?: string }[]
+  summaryCols: ColDef[]
   fields: FieldDef[]
 }
 
@@ -27,6 +37,8 @@ const MODULES: ModuleDef[] = [
   {
     slug: 'rent-payments',
     title: 'Rent Collections & Receipts',
+    shortLabel: 'Rent & Receipts',
+    icon: '💳',
     badge: 'Collections & Arrears',
     summaryCols: [
       { key: 'receiptNumber', label: 'Receipt #' },
@@ -37,33 +49,15 @@ const MODULES: ModuleDef[] = [
       { key: 'amountPaidUGX', label: 'Paid (UGX)', isUGX: true },
       { key: 'balanceDueUGX', label: 'Arrears (UGX)', isUGX: true },
       { key: 'paymentStatus', label: 'Status' },
+      { key: 'paymentMethod', label: 'Method', defaultHidden: true },
+      { key: 'transactionRef', label: 'Tx Ref', defaultHidden: true },
     ],
     fields: [
-      {
-        name: 'receiptNumber',
-        label: 'Receipt # (Auto-generated: NBI-RCT-2026-001)',
-        type: 'text',
-        readOnlyOnCreate: true,
-        placeholder: 'Auto: NBI-RCT-2026-001',
-      },
+      { name: 'receiptNumber', label: 'Receipt # (Auto-generated)', type: 'text', readOnlyOnCreate: true, placeholder: 'Auto: NBI-RCT-2026-001' },
       { name: 'paymentDate', label: 'Payment Date', type: 'date', required: true },
       { name: 'billingPeriod', label: 'Rent Month / Period (e.g. December 2026)', type: 'text', required: true },
-      {
-        name: 'tenant',
-        label: 'Tenant',
-        type: 'relation',
-        relationTo: 'tenants',
-        relationLabelKey: 'tenantName',
-        required: true,
-      },
-      {
-        name: 'unit',
-        label: 'Shop / Apartment Unit',
-        type: 'relation',
-        relationTo: 'units',
-        relationLabelKey: 'unitCode',
-        required: true,
-      },
+      { name: 'tenant', label: 'Tenant', type: 'relation', relationTo: 'tenants', relationLabelKey: 'tenantName', required: true },
+      { name: 'unit', label: 'Shop / Apartment Unit', type: 'relation', relationTo: 'units', relationLabelKey: 'unitCode', required: true },
       { name: 'rentExpectedUGX', label: 'Rent Due for Period (UGX)', type: 'number', required: true },
       { name: 'amountPaidUGX', label: 'Amount Paid Now (UGX)', type: 'number', required: true },
       {
@@ -85,7 +79,9 @@ const MODULES: ModuleDef[] = [
   {
     slug: 'tenants',
     title: 'Tenants & Leases',
-    badge: 'Occupancy & Leases',
+    shortLabel: 'Tenants & Leases',
+    icon: '👥',
+    badge: 'Occupancy & Move-Outs',
     summaryCols: [
       { key: 'tenantName', label: 'Tenant / Shop Name' },
       { key: 'tenantPhone', label: 'Phone / WhatsApp' },
@@ -95,19 +91,14 @@ const MODULES: ModuleDef[] = [
       { key: 'depositRefundedUGX', label: 'Refundable (UGX)', isUGX: true },
       { key: 'extraDamageOwedUGX', label: 'Extra Owed (UGX)', isUGX: true },
       { key: 'leaseStatus', label: 'Status' },
+      { key: 'ninOrTin', label: 'NIN / TIN', defaultHidden: true },
+      { key: 'moveOutDate', label: 'Move-Out Date', defaultHidden: true },
     ],
     fields: [
       { name: 'tenantName', label: 'Tenant Full Name / Business Name', type: 'text', required: true },
       { name: 'tenantPhone', label: 'Phone / WhatsApp Number (e.g. 25677...)', type: 'text', required: true },
       { name: 'ninOrTin', label: 'National ID (NIN) or URA TIN', type: 'text' },
-      {
-        name: 'unit',
-        label: 'Assigned Shop / Apartment Unit',
-        type: 'relation',
-        relationTo: 'units',
-        relationLabelKey: 'unitCode',
-        required: true,
-      },
+      { name: 'unit', label: 'Assigned Shop / Apartment Unit', type: 'relation', relationTo: 'units', relationLabelKey: 'unitCode', required: true },
       { name: 'leaseStartDate', label: 'Lease Start Date', type: 'date', required: true },
       { name: 'leaseEndDate', label: 'Lease End Date (Optional)', type: 'date' },
       { name: 'securityDepositUGX', label: 'Security Deposit Paid (UGX)', type: 'number' },
@@ -121,40 +112,28 @@ const MODULES: ModuleDef[] = [
         ],
       },
       { name: 'moveOutDate', label: 'Actual Move-Out Date (When Vacated)', type: 'date' },
-      {
-        name: 'damageDeductionsUGX',
-        label: 'Move-Out Damages & Cleaning Deductions (UGX)',
-        type: 'number',
-      },
-      {
-        name: 'damageNotes',
-        label: 'Damage Inspection Notes (e.g. broken window UGX 80,000 + repainting UGX 120,000)',
-        type: 'textarea',
-      },
+      { name: 'damageDeductionsUGX', label: 'Move-Out Damages & Cleaning Deductions (UGX)', type: 'number' },
+      { name: 'damageNotes', label: 'Damage Inspection Notes (e.g. broken window UGX 80,000)', type: 'textarea' },
     ],
   },
   {
     slug: 'units',
     title: 'Shops & Apartment Units',
+    shortLabel: 'Units & Shops',
+    icon: '🏬',
     badge: 'Estates & Arcades',
     summaryCols: [
       { key: 'unitCode', label: 'Unit #' },
       { key: 'property', label: 'Building / Arcade', relationKey: 'propertyName' },
       { key: 'unitType', label: 'Type' },
       { key: 'monthlyRentUGX', label: 'Monthly Rent (UGX)', isUGX: true },
-      { key: 'yakaMeterNumber', label: 'Yaka #' },
       { key: 'occupancyStatus', label: 'Status' },
+      { key: 'yakaMeterNumber', label: 'Yaka #', defaultHidden: true },
+      { key: 'nwscMeterNumber', label: 'NWSC #', defaultHidden: true },
     ],
     fields: [
       { name: 'unitCode', label: 'Shop / Flat Number (e.g. Shop G-04, Apt 2B)', type: 'text', required: true },
-      {
-        name: 'property',
-        label: 'Building / Arcade',
-        type: 'relation',
-        relationTo: 'properties',
-        relationLabelKey: 'propertyName',
-        required: true,
-      },
+      { name: 'property', label: 'Building / Arcade', type: 'relation', relationTo: 'properties', relationLabelKey: 'propertyName', required: true },
       {
         name: 'unitType',
         label: 'Unit Type',
@@ -189,7 +168,9 @@ const MODULES: ModuleDef[] = [
   {
     slug: 'properties',
     title: 'Properties & Arcades',
-    badge: 'Estates & Arcades',
+    shortLabel: 'Properties',
+    icon: '🏢',
+    badge: 'Portfolio Buildings',
     summaryCols: [
       { key: 'propertyName', label: 'Building / Arcade Name' },
       { key: 'propertyType', label: 'Category' },
@@ -219,6 +200,8 @@ const MODULES: ModuleDef[] = [
   {
     slug: 'utilities',
     title: 'Yaka & NWSC Utilities',
+    shortLabel: 'Utilities',
+    icon: '⚡',
     badge: 'Utility Arrears',
     summaryCols: [
       { key: 'billingDate', label: 'Date' },
@@ -226,19 +209,13 @@ const MODULES: ModuleDef[] = [
       { key: 'unit', label: 'Unit', relationKey: 'unitCode' },
       { key: 'utilityType', label: 'Utility' },
       { key: 'amountBilledUGX', label: 'Billed (UGX)', isUGX: true },
+      { key: 'amountPaidUGX', label: 'Paid (UGX)', isUGX: true, defaultHidden: true },
       { key: 'utilityArrearsUGX', label: 'Arrears (UGX)', isUGX: true },
     ],
     fields: [
       { name: 'billingDate', label: 'Billing Date', type: 'date', required: true },
       { name: 'billingMonth', label: 'Billing Month (e.g. December 2026)', type: 'text', required: true },
-      {
-        name: 'unit',
-        label: 'Shop / Apartment Unit',
-        type: 'relation',
-        relationTo: 'units',
-        relationLabelKey: 'unitCode',
-        required: true,
-      },
+      { name: 'unit', label: 'Shop / Apartment Unit', type: 'relation', relationTo: 'units', relationLabelKey: 'unitCode', required: true },
       {
         name: 'utilityType',
         label: 'Utility Type',
@@ -257,24 +234,20 @@ const MODULES: ModuleDef[] = [
   {
     slug: 'expenses',
     title: 'Caretaker & Building Expenses',
-    badge: 'Maintenance & Landlord Accounts',
+    shortLabel: 'Expenses & Tax',
+    icon: '🛠️',
+    badge: 'Maintenance & URA/KCCA',
     summaryCols: [
       { key: 'expenseDate', label: 'Date' },
       { key: 'property', label: 'Building / Arcade', relationKey: 'propertyName' },
       { key: 'category', label: 'Category' },
       { key: 'description', label: 'Description' },
+      { key: 'paidTo', label: 'Paid To', defaultHidden: true },
       { key: 'amountUGX', label: 'Amount (UGX)', isUGX: true },
     ],
     fields: [
       { name: 'expenseDate', label: 'Expense Date', type: 'date', required: true },
-      {
-        name: 'property',
-        label: 'Building / Arcade',
-        type: 'relation',
-        relationTo: 'properties',
-        relationLabelKey: 'propertyName',
-        required: true,
-      },
+      { name: 'property', label: 'Building / Arcade', type: 'relation', relationTo: 'properties', relationLabelKey: 'propertyName', required: true },
       {
         name: 'category',
         label: 'Expense Category',
@@ -309,23 +282,41 @@ export default function NungiBuildITPortal() {
   const [authError, setAuthError] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)
 
-  const [activeTab, setActiveTab] = useState<string>('rent-payments')
-  const [records, setRecords] = useState<any[]>([])
-  const [relations, setRelations] = useState<Record<string, any[]>>({})
+  const [activeTab, setActiveTab] = useState<string>('dashboard')
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string>('all')
+  const [searchQuery, setSearchQuery] = useState<string>('')
+
+  const [allData, setAllData] = useState<{
+    properties: any[]
+    units: any[]
+    tenants: any[]
+    payments: any[]
+    utilities: any[]
+    expenses: any[]
+  }>({
+    properties: [],
+    units: [],
+    tenants: [],
+    payments: [],
+    utilities: [],
+    expenses: [],
+  })
+
   const [loadingData, setLoadingData] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | string | null>(null)
   const [formValues, setFormValues] = useState<Record<string, any>>({})
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
-  const [summary, setSummary] = useState<any>(null)
+
+  const [showColModal, setShowColModal] = useState(false)
+  const [visibleCols, setVisibleCols] = useState<Record<string, string[]>>({})
 
   const [showPasswordModal, setShowPasswordModal] = useState(false)
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [passwordMsg, setPasswordMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const [updatingPassword, setUpdatingPassword] = useState(false)
-
   useEffect(() => {
     fetch('/api/users/me', { credentials: 'include' })
       .then((r) => r.json())
@@ -335,99 +326,123 @@ export default function NungiBuildITPortal() {
       .finally(() => setAuthChecked(true))
   }, [])
 
-  const currentModule = MODULES.find((m) => m.slug === activeTab) || MODULES[0]
-
-  useEffect(() => {
+  async function refreshPortfolio() {
     if (!user) return
-    Promise.all([
-      fetch('/api/properties?limit=500', { credentials: 'include' }).then((r) => r.json()),
-      fetch('/api/units?limit=1000', { credentials: 'include' }).then((r) => r.json()),
-      fetch('/api/tenants?limit=1000', { credentials: 'include' }).then((r) => r.json()),
-      fetch('/api/rent-payments?limit=1000', { credentials: 'include' }).then((r) => r.json()),
-      fetch('/api/utilities?limit=1000', { credentials: 'include' }).then((r) => r.json()),
-      fetch('/api/expenses?limit=1000', { credentials: 'include' }).then((r) => r.json()),
-    ]).then(([propRes, unitRes, tenantRes, payRes, utilRes, expRes]) => {
-      const units = unitRes.docs || []
-      const tenants = tenantRes.docs || []
-      const payments = payRes.docs || []
-      const utilities = utilRes.docs || []
-      const expenses = expRes.docs || []
-
-      const occupiedUnits = units.filter((u: any) => u.occupancyStatus === 'occupied').length
-      const vacantUnits = units.filter((u: any) => u.occupancyStatus === 'vacant').length
-      const monthlyPotential = units
-        .filter((u: any) => u.occupancyStatus === 'occupied')
-        .reduce((s: number, u: any) => s + Number(u.monthlyRentUGX || 0), 0)
-
-      const totalCollected = payments.reduce((s: number, p: any) => s + Number(p.amountPaidUGX || 0), 0)
-      const rentArrears = payments.reduce((s: number, p: any) => s + Number(p.balanceDueUGX || 0), 0)
-      const utilityArrears = utilities.reduce((s: number, u: any) => s + Number(u.utilityArrearsUGX || 0), 0)
-      const totalExpenses = expenses.reduce((s: number, e: any) => s + Number(e.amountUGX || 0), 0)
-
-      let depositsHeldInTrust = 0
-      let recoveredMaintenanceFunds = 0
-      let totalDepositRefundable = 0
-      let totalExtraDamageOwed = 0
-
-      for (const t of tenants) {
-        const deposit = Number(t.securityDepositUGX || 0)
-        const deductions = Number(t.damageDeductionsUGX || 0)
-        if (t.leaseStatus === 'active') {
-          depositsHeldInTrust += deposit
-        } else {
-          recoveredMaintenanceFunds += Math.min(deposit, deductions)
-          totalDepositRefundable += Math.max(0, deposit - deductions)
-          totalExtraDamageOwed += Math.max(0, deductions - deposit)
-        }
-      }
-
-      setSummary({
-        propertyCount: (propRes.docs || []).length,
-        totalUnits: units.length,
-        occupiedUnits,
-        vacantUnits,
-        monthlyPotential,
-        totalCollected,
-        rentArrears,
-        utilityArrears,
-        totalExpenses,
-        netLandlordIncome: totalCollected + recoveredMaintenanceFunds - totalExpenses,
-        depositsHeldInTrust,
-        recoveredMaintenanceFunds,
-        totalDepositRefundable,
-        totalExtraDamageOwed,
-      })
-    })
-  }, [user, records])
-  useEffect(() => {
-    if (!user || !currentModule) return
     setLoadingData(true)
-    setShowForm(false)
-    setEditingId(null)
-    setFeedback(null)
-
-    const relSlugs = Array.from(
-      new Set(currentModule.fields.filter((f) => f.relationTo).map((f) => f.relationTo!)),
-    )
-
-    Promise.all([
-      fetch(`/api/${currentModule.slug}?limit=100&sort=-createdAt`, { credentials: 'include' }).then((r) => r.json()),
-      ...relSlugs.map((slug) =>
-        fetch(`/api/${slug}?limit=300`, { credentials: 'include' })
-          .then((r) => r.json())
-          .then((d) => ({ slug, docs: d.docs || [] })),
-      ),
-    ])
-      .then(([mainRes, ...relResults]) => {
-        setRecords(mainRes.docs || [])
-        const relMap: Record<string, any[]> = {}
-        for (const r of relResults as { slug: string; docs: any[] }[]) {
-          relMap[r.slug] = r.docs
-        }
-        setRelations(relMap)
+    try {
+      const [propRes, unitRes, tenantRes, payRes, utilRes, expRes] = await Promise.all([
+        fetch('/api/properties?limit=500&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
+        fetch('/api/units?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
+        fetch('/api/tenants?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
+        fetch('/api/rent-payments?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
+        fetch('/api/utilities?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
+        fetch('/api/expenses?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
+      ])
+      setAllData({
+        properties: propRes.docs || [],
+        units: unitRes.docs || [],
+        tenants: tenantRes.docs || [],
+        payments: payRes.docs || [],
+        utilities: utilRes.docs || [],
+        expenses: expRes.docs || [],
       })
-      .finally(() => setLoadingData(false))
-  }, [user, activeTab])
+    } finally {
+      setLoadingData(false)
+    }
+  }
+
+  useEffect(() => {
+    if (user) refreshPortfolio()
+  }, [user])
+
+  const getId = (val: any) => (val && typeof val === 'object' ? String(val.id) : val ? String(val) : '')
+
+  const unitToPropertyMap: Record<string, string> = {}
+  for (const u of allData.units) {
+    unitToPropertyMap[String(u.id)] = getId(u.property)
+  }
+
+  const matchesProperty = (propId: string) => selectedPropertyId === 'all' || propId === selectedPropertyId
+
+  const filteredUnits = allData.units.filter((u) => matchesProperty(getId(u.property)))
+  const filteredTenants = allData.tenants.filter((t) => matchesProperty(unitToPropertyMap[getId(t.unit)] || ''))
+  const filteredPayments = allData.payments.filter((p) => matchesProperty(unitToPropertyMap[getId(p.unit)] || ''))
+  const filteredUtilities = allData.utilities.filter((u) => matchesProperty(unitToPropertyMap[getId(u.unit)] || ''))
+  const filteredExpenses = allData.expenses.filter((e) => matchesProperty(getId(e.property)))
+  const filteredProperties = allData.properties.filter((p) => matchesProperty(String(p.id)))
+
+  const occupiedUnits = filteredUnits.filter((u) => u.occupancyStatus === 'occupied').length
+  const vacantUnits = filteredUnits.filter((u) => u.occupancyStatus === 'vacant').length
+  const maintenanceUnits = filteredUnits.filter((u) => u.occupancyStatus === 'maintenance').length
+  const totalUnits = filteredUnits.length
+  const occupancyRate = totalUnits > 0 ? Math.round((occupiedUnits / totalUnits) * 100) : 0
+
+  const totalCollected = filteredPayments.reduce((s, p) => s + Number(p.amountPaidUGX || 0), 0)
+  const rentArrears = filteredPayments.reduce((s, p) => s + Number(p.balanceDueUGX || 0), 0)
+  const utilityArrears = filteredUtilities.reduce((s, u) => s + Number(u.utilityArrearsUGX || 0), 0)
+  const totalExpenses = filteredExpenses.reduce((s, e) => s + Number(e.amountUGX || 0), 0)
+  const taxAndRatesTotal = filteredExpenses
+    .filter((e) => e.category === 'taxes_kcca')
+    .reduce((s, e) => s + Number(e.amountUGX || 0), 0)
+
+  let depositsHeldInTrust = 0
+  let recoveredMaintenanceFunds = 0
+
+  for (const t of filteredTenants) {
+    const dep = Number(t.securityDepositUGX || 0)
+    const ded = Number(t.damageDeductionsUGX || 0)
+    if (t.leaseStatus === 'active') {
+      depositsHeldInTrust += dep
+    } else {
+      recoveredMaintenanceFunds += Math.min(dep, ded)
+    }
+  }
+
+  const netLandlordIncome = totalCollected + recoveredMaintenanceFunds - totalExpenses
+  const currentModule = MODULES.find((m) => m.slug === activeTab) || null
+
+  const getActiveCols = (mod: ModuleDef) => {
+    const saved = visibleCols[mod.slug]
+    if (saved && saved.length > 0) {
+      return mod.summaryCols.filter((c) => saved.includes(c.key))
+    }
+    return mod.summaryCols.filter((c) => !c.defaultHidden)
+  }
+
+  const toggleColumn = (slug: string, key: string) => {
+    const mod = MODULES.find((m) => m.slug === slug)
+    if (!mod) return
+    const current = getActiveCols(mod).map((c) => c.key)
+    const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key]
+    if (next.length === 0) return
+    setVisibleCols((prev) => ({ ...prev, [slug]: next }))
+  }
+
+  const getModuleRecords = (slug: string) => {
+    const base =
+      slug === 'rent-payments'
+        ? filteredPayments
+        : slug === 'tenants'
+          ? filteredTenants
+          : slug === 'units'
+            ? filteredUnits
+            : slug === 'properties'
+              ? filteredProperties
+              : slug === 'utilities'
+                ? filteredUtilities
+                : filteredExpenses
+
+    if (!searchQuery.trim()) return base
+    const q = searchQuery.toLowerCase()
+    return base.filter((doc) => JSON.stringify(doc).toLowerCase().includes(q))
+  }
+
+  const getRelationList = (slug: string) => {
+    if (slug === 'properties') return allData.properties
+    if (slug === 'units') return allData.units
+    if (slug === 'tenants') return allData.tenants
+    return []
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -456,8 +471,6 @@ export default function NungiBuildITPortal() {
   async function handleLogout() {
     await fetch('/api/users/logout', { method: 'POST', credentials: 'include' })
     setUser(null)
-    setRecords([])
-    setSummary(null)
     setShowPasswordModal(false)
   }
 
@@ -494,15 +507,16 @@ export default function NungiBuildITPortal() {
     }
   }
   function exportCSV() {
-    if (!currentModule || records.length === 0) return
-    const headers = currentModule.summaryCols.map((c) => c.label)
-    const rows = records.map((doc) =>
-      currentModule.summaryCols.map((col) => {
+    if (!currentModule) return
+    const rowsData = getModuleRecords(currentModule.slug)
+    if (rowsData.length === 0) return
+    const cols = getActiveCols(currentModule)
+    const headers = cols.map((c) => c.label)
+    const rows = rowsData.map((doc) =>
+      cols.map((col) => {
         let val = doc[col.key]
         if (col.relationKey && val && typeof val === 'object') val = val[col.relationKey]
-        else if (col.key.toLowerCase().includes('date') && val) {
-          val = new Date(val).toLocaleDateString('en-GB')
-        }
+        else if (col.key.toLowerCase().includes('date') && val) val = new Date(val).toLocaleDateString('en-GB')
         const str = val === undefined || val === null ? '' : String(val)
         return `"${str.replace(/"/g, '""')}"`
       }),
@@ -560,11 +574,7 @@ export default function NungiBuildITPortal() {
     y += 6
     pdf.text(`Rent Billing Period: ${doc.billingPeriod || ''}`, 14, y)
     y += 6
-    pdf.text(
-      `Payment Method: ${String(doc.paymentMethod || '').toUpperCase()}${doc.transactionRef ? ` (Ref: ${doc.transactionRef})` : ''}`,
-      14,
-      y,
-    )
+    pdf.text(`Payment Method: ${String(doc.paymentMethod || '').toUpperCase()}${doc.transactionRef ? ` (Ref: ${doc.transactionRef})` : ''}`, 14, y)
     y += 14
 
     pdf.setFillColor(241, 245, 249)
@@ -602,17 +612,17 @@ export default function NungiBuildITPortal() {
     const phone = rawPhone.startsWith('0') ? `256${rawPhone.slice(1)}` : rawPhone
     const estate = user?.companyOrEstateName || 'Management'
     const msg = `Hello ${tenantObj?.tenantName || 'Tenant'}, friendly rent reminder from ${estate} for Unit ${unitObj?.unitCode || ''} (${doc.billingPeriod || ''}). Balance due: UGX ${Number(doc.balanceDueUGX || 0).toLocaleString('en-US')}. Receipt Ref: ${doc.receiptNumber || ''}. Thank you.`
-    const url = phone
-      ? `https://wa.me{phone}?text=${encodeURIComponent(msg)}`
-      : `https://wa.me{encodeURIComponent(msg)}`
+    const url = phone ? `https://wa.me{phone}?text=${encodeURIComponent(msg)}` : `https://wa.me{encodeURIComponent(msg)}`
     window.open(url, '_blank')
   }
 
-  function openCreateForm() {
-    if (!currentModule) return
+  function openCreateForm(targetSlug?: string) {
+    const mod = targetSlug ? MODULES.find((m) => m.slug === targetSlug) : currentModule
+    if (!mod) return
+    if (targetSlug) setActiveTab(targetSlug)
     const initial: Record<string, any> = {}
     const today = new Date().toISOString().slice(0, 10)
-    for (const f of currentModule.fields) {
+    for (const f of mod.fields) {
       if (f.readOnlyOnCreate) initial[f.name] = ''
       else if (f.type === 'date' && f.required) initial[f.name] = today
       else if (f.type === 'select' && f.options?.[0]) initial[f.name] = f.options[0].value
@@ -624,16 +634,15 @@ export default function NungiBuildITPortal() {
     setFeedback(null)
   }
 
-  function openEditForm(doc: any) {
-    if (!currentModule) return
+  function openEditForm(doc: any, targetSlug?: string) {
+    const mod = targetSlug ? MODULES.find((m) => m.slug === targetSlug) : currentModule
+    if (!mod) return
+    if (targetSlug) setActiveTab(targetSlug)
     const initial: Record<string, any> = {}
-    for (const f of currentModule.fields) {
+    for (const f of mod.fields) {
       if (f.type === 'date' && doc[f.name]) initial[f.name] = String(doc[f.name]).slice(0, 10)
-      else if (f.type === 'relation') {
-        initial[f.name] = typeof doc[f.name] === 'object' ? doc[f.name]?.id : doc[f.name] || ''
-      } else {
-        initial[f.name] = doc[f.name] ?? ''
-      }
+      else if (f.type === 'relation') initial[f.name] = typeof doc[f.name] === 'object' ? doc[f.name]?.id : doc[f.name] || ''
+      else initial[f.name] = doc[f.name] ?? ''
     }
     setFormValues(initial)
     setEditingId(doc.id)
@@ -643,20 +652,12 @@ export default function NungiBuildITPortal() {
 
   function handleFieldChange(fieldName: string, value: string) {
     if (currentModule?.slug === 'rent-payments' && fieldName === 'unit') {
-      const selectedUnit = (relations['units'] || []).find((u: any) => String(u.id) === String(value))
-      setFormValues((prev) => ({
-        ...prev,
-        unit: value,
-        rentExpectedUGX: selectedUnit?.monthlyRentUGX ?? prev.rentExpectedUGX,
-      }))
+      const selectedUnit = allData.units.find((u: any) => String(u.id) === String(value))
+      setFormValues((prev) => ({ ...prev, unit: value, rentExpectedUGX: selectedUnit?.monthlyRentUGX ?? prev.rentExpectedUGX }))
       return
     }
     if (currentModule?.slug === 'tenants' && fieldName === 'leaseStatus' && value === 'vacated') {
-      setFormValues((prev) => ({
-        ...prev,
-        leaseStatus: value,
-        moveOutDate: prev.moveOutDate || new Date().toISOString().slice(0, 10),
-      }))
+      setFormValues((prev) => ({ ...prev, leaseStatus: value, moveOutDate: prev.moveOutDate || new Date().toISOString().slice(0, 10) }))
       return
     }
     setFormValues((prev) => ({ ...prev, [fieldName]: value }))
@@ -667,7 +668,6 @@ export default function NungiBuildITPortal() {
     if (!currentModule) return
     setSaving(true)
     setFeedback(null)
-
     try {
       const payloadBody: Record<string, any> = {}
       for (const f of currentModule.fields) {
@@ -677,7 +677,6 @@ export default function NungiBuildITPortal() {
         if (f.type === 'number' || f.type === 'relation') payloadBody[f.name] = Number(val)
         else payloadBody[f.name] = val
       }
-
       const url = editingId ? `/api/${currentModule.slug}/${editingId}` : `/api/${currentModule.slug}`
       const method = editingId ? 'PATCH' : 'POST'
       const res = await fetch(url, {
@@ -693,18 +692,11 @@ export default function NungiBuildITPortal() {
         const saved = data?.doc || data
         setFeedback({
           type: 'ok',
-          text: editingId
-            ? 'Updated successfully.'
-            : saved?.receiptNumber
-              ? `Saved! Receipt #: ${saved.receiptNumber}`
-              : 'Saved successfully.',
+          text: editingId ? 'Updated successfully.' : saved?.receiptNumber ? `Saved! Receipt #: ${saved.receiptNumber}` : 'Saved successfully.',
         })
         setShowForm(false)
         setEditingId(null)
-        const refresh = await fetch(`/api/${currentModule.slug}?limit=100&sort=-createdAt`, {
-          credentials: 'include',
-        }).then((r) => r.json())
-        setRecords(refresh.docs || [])
+        await refreshPortfolio()
       }
     } catch {
       setFeedback({ type: 'err', text: 'Network error while saving.' })
@@ -713,7 +705,7 @@ export default function NungiBuildITPortal() {
     }
   }
   if (!authChecked) {
-    return <div style={{ padding: '40px', fontFamily: 'sans-serif' }}>Loading Nungi-BuildIT ERP...</div>
+    return <div style={{ padding: '40px', fontFamily: 'system-ui, sans-serif' }}>Loading Nungi-BuildIT ERP...</div>
   }
 
   if (!user) {
@@ -721,13 +713,11 @@ export default function NungiBuildITPortal() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#0f172a', padding: '20px', fontFamily: 'system-ui, sans-serif' }}>
         <form onSubmit={handleLogin} style={{ width: '100%', maxWidth: '410px', backgroundColor: '#1e293b', color: '#f8fafc', padding: '28px', borderRadius: '14px', boxShadow: '0 10px 30px rgba(0,0,0,0.35)', borderTop: '4px solid #d97706' }}>
           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#fbbf24', letterSpacing: '0.06em' }}>NUNGI-BUILDIT ERP</div>
-          <h1 style={{ margin: '4px 0 6px 0', fontSize: '1.35rem' }}>Estate &amp; Arcade Management Portal</h1>
+          <h1 style={{ margin: '4px 0 6px 0', fontSize: '1.35rem' }}>Estate &amp; Arcade Command Center</h1>
           <p style={{ margin: '0 0 20px 0', fontSize: '0.86rem', color: '#94a3b8' }}>Sign in with your Landlord, Arcade Manager, or Caretaker account.</p>
 
           {authError && (
-            <div style={{ backgroundColor: '#7f1d1d', color: '#fecaca', padding: '10px 12px', borderRadius: '8px', fontSize: '0.85rem', marginBottom: '14px' }}>
-              {authError}
-            </div>
+            <div style={{ backgroundColor: '#7f1d1d', color: '#fecaca', padding: '10px 12px', borderRadius: '8px', fontSize: '0.85rem', marginBottom: '14px' }}>{authError}</div>
           )}
 
           <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '6px' }}>Email Address</label>
@@ -744,284 +734,454 @@ export default function NungiBuildITPortal() {
     )
   }
 
-  const liveDeposit = Number(formValues.securityDepositUGX || 0)
-  const liveDeductions = Number(formValues.damageDeductionsUGX || 0)
-  const liveNetRefundable = Math.max(0, liveDeposit - liveDeductions)
-  const liveExtraOwed = Math.max(0, liveDeductions - liveDeposit)
-  const liveRetainedMaintenance = Math.min(liveDeposit, liveDeductions)
+  const radius = 38
+  const circumference = 2 * Math.PI * radius
+  const occupiedDash = totalUnits > 0 ? (occupiedUnits / totalUnits) * circumference : 0
+  const vacantDash = totalUnits > 0 ? (vacantUnits / totalUnits) * circumference : 0
+
+  const propertyStats = allData.properties.map((prop) => {
+    const pid = String(prop.id)
+    const pCollected = allData.payments
+      .filter((pay) => unitToPropertyMap[getId(pay.unit)] === pid)
+      .reduce((s, pay) => s + Number(pay.amountPaidUGX || 0), 0)
+    const pArrears = allData.payments
+      .filter((pay) => unitToPropertyMap[getId(pay.unit)] === pid)
+      .reduce((s, pay) => s + Number(pay.balanceDueUGX || 0), 0)
+    return { id: pid, name: prop.propertyName, collected: pCollected, arrears: pArrears }
+  })
+  const maxPropVal = Math.max(1, ...propertyStats.map((p) => p.collected + p.arrears))
+
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', fontFamily: 'system-ui, sans-serif' }}>
-      <header style={{ backgroundColor: '#0f172a', color: '#fff', padding: '14px 20px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', borderBottom: '3px solid #d97706' }}>
-        <div>
-          <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#fbbf24' }}>
-            NUNGI-BUILDIT ERP{user.companyOrEstateName ? ` — ${user.companyOrEstateName}` : ''}
-          </div>
-          <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginTop: '2px' }}>
-            {user.fullName} • <strong>{ROLE_LABELS[user.role] || user.role}</strong>
-          </div>
+    <div style={{ minHeight: '100vh', display: 'flex', backgroundColor: '#f1f5f9', fontFamily: 'system-ui, sans-serif' }}>
+      <aside style={{ width: '240px', backgroundColor: '#0f172a', color: '#f8fafc', display: 'flex', flexDirection: 'column', flexShrink: 0, borderRight: '1px solid #1e293b' }}>
+        <div style={{ padding: '18px 16px 14px 16px', borderBottom: '1px solid #1e293b' }}>
+          <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#fbbf24' }}>NUNGI-BUILDIT ERP</div>
+          <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '3px' }}>{user.companyOrEstateName || 'Estate Command Center'}</div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-          {user.role === 'admin' && (
-            <a href="/admin" style={{ padding: '7px 12px', borderRadius: '7px', backgroundColor: '#1e293b', color: '#fbbf24', textDecoration: 'none', fontSize: '0.82rem', fontWeight: 600, border: '1px solid #334155' }}>
-              Super Admin Panel →
-            </a>
-          )}
-          <button type="button" onClick={() => { setShowPasswordModal(!showPasswordModal); setPasswordMsg(null) }} style={{ padding: '7px 12px', borderRadius: '7px', border: '1px solid #475569', backgroundColor: 'transparent', color: '#e2e8f0', fontSize: '0.82rem', cursor: 'pointer' }}>
-            Change Password
+        <div style={{ padding: '12px 10px', flex: 1, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <button
+            type="button"
+            onClick={() => { setActiveTab('dashboard'); setShowForm(false) }}
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '8px', border: 'none', backgroundColor: activeTab === 'dashboard' ? '#d97706' : 'transparent', color: activeTab === 'dashboard' ? '#fff' : '#cbd5e1', fontWeight: 700, fontSize: '0.88rem', textAlign: 'left', cursor: 'pointer' }}
+          >
+            <span>📊</span>
+            <span>Executive Dashboard</span>
           </button>
-          <button type="button" onClick={handleLogout} style={{ padding: '7px 12px', borderRadius: '7px', border: '1px solid #475569', backgroundColor: 'transparent', color: '#fff', fontSize: '0.82rem', cursor: 'pointer' }}>
-            Logout
-          </button>
-        </div>
-      </header>
 
-      <nav style={{ display: 'flex', gap: '8px', overflowX: 'auto', padding: '12px 20px', backgroundColor: '#fff', borderBottom: '1px solid #e2e8f0' }}>
-        {MODULES.map((mod) => {
-          const active = mod.slug === currentModule?.slug
-          return (
-            <button key={mod.slug} onClick={() => setActiveTab(mod.slug)} style={{ padding: '8px 14px', borderRadius: '8px', border: active ? 'none' : '1px solid #cbd5e1', backgroundColor: active ? '#0f172a' : '#f8fafc', color: active ? '#fbbf24' : '#1e293b', fontWeight: 700, fontSize: '0.85rem', whiteSpace: 'nowrap', cursor: 'pointer' }}>
-              {mod.title}
+          <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', padding: '12px 12px 4px 12px' }}>
+            Operations &amp; Ledgers
+          </div>
+
+          {MODULES.map((mod) => {
+            const active = activeTab === mod.slug
+            return (
+              <button
+                key={mod.slug}
+                type="button"
+                onClick={() => { setActiveTab(mod.slug); setShowForm(false); setFeedback(null) }}
+                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '9px 12px', borderRadius: '8px', border: 'none', backgroundColor: active ? '#1e293b' : 'transparent', color: active ? '#fbbf24' : '#cbd5e1', fontWeight: active ? 700 : 500, fontSize: '0.86rem', textAlign: 'left', cursor: 'pointer' }}
+              >
+                <span>{mod.icon}</span>
+                <span>{mod.shortLabel}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div style={{ padding: '14px', borderTop: '1px solid #1e293b', fontSize: '0.78rem', color: '#94a3b8' }}>
+          <div style={{ fontWeight: 700, color: '#f8fafc' }}>{user.fullName}</div>
+          <div style={{ marginBottom: '10px' }}>{ROLE_LABELS[user.role] || user.role}</div>
+          <div style={{ display: 'flex', gap: '6px' }}>
+            <button type="button" onClick={() => { setShowPasswordModal(!showPasswordModal); setPasswordMsg(null) }} style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: 'transparent', color: '#cbd5e1', fontSize: '0.74rem', cursor: 'pointer' }}>
+              Password
             </button>
-          )
-        })}
-      </nav>
+            <button type="button" onClick={handleLogout} style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: 'transparent', color: '#f87171', fontSize: '0.74rem', cursor: 'pointer' }}>
+              Logout
+            </button>
+          </div>
+        </div>
+      </aside>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <header style={{ backgroundColor: '#fff', padding: '12px 22px', borderBottom: '1px solid #e2e8f0', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+            <select
+              value={selectedPropertyId}
+              onChange={(e) => setSelectedPropertyId(e.target.value)}
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 700, fontSize: '0.85rem', color: '#0f172a' }}
+            >
+              <option value="all">🏢 All Properties ({allData.properties.length})</option>
+              {allData.properties.map((p) => (
+                <option key={p.id} value={String(p.id)}>{p.propertyName}</option>
+              ))}
+            </select>
 
-      <main style={{ maxWidth: '1080px', margin: '0 auto', padding: '20px' }}>
-        {showPasswordModal && (
-          <form onSubmit={handlePasswordChange} style={{ backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '18px', marginBottom: '20px', maxWidth: '440px' }}>
-            <h3 style={{ margin: '0 0 10px 0', fontSize: '1rem' }}>Change Password</h3>
-            {passwordMsg && (
-              <div style={{ padding: '8px 10px', borderRadius: '6px', marginBottom: '10px', fontSize: '0.84rem', backgroundColor: passwordMsg.type === 'ok' ? '#dcfce7' : '#fee2e2', color: passwordMsg.type === 'ok' ? '#166534' : '#991b1b' }}>
-                {passwordMsg.text}
-              </div>
+            <input
+              type="text"
+              placeholder="Search tenant, unit, receipt #..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem', width: '210px' }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {user.role === 'admin' && (
+              <a href="/admin" style={{ padding: '8px 12px', borderRadius: '8px', backgroundColor: '#0f172a', color: '#fbbf24', textDecoration: 'none', fontSize: '0.82rem', fontWeight: 700 }}>
+                Admin Panel →
+              </a>
             )}
-            <input type="password" required placeholder="New password (min 6 chars)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ width: '100%', padding: '9px', borderRadius: '7px', border: '1px solid #cbd5e1', marginBottom: '10px', boxSizing: 'border-box' }} />
-            <input type="password" required placeholder="Confirm new password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} style={{ width: '100%', padding: '9px', borderRadius: '7px', border: '1px solid #cbd5e1', marginBottom: '12px', boxSizing: 'border-box' }} />
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button type="submit" disabled={updatingPassword} style={{ padding: '8px 14px', borderRadius: '7px', border: 'none', backgroundColor: '#d97706', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
-                {updatingPassword ? 'Updating...' : 'Update'}
-              </button>
-              <button type="button" onClick={() => setShowPasswordModal(false)} style={{ padding: '8px 12px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#fff', cursor: 'pointer' }}>
-                Close
-              </button>
-            </div>
-          </form>
-        )}
+            <button type="button" onClick={() => openCreateForm('rent-payments')} style={{ padding: '8px 14px', borderRadius: '8px', border: 'none', backgroundColor: '#16a34a', color: '#fff', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}>
+              + Record Rent
+            </button>
+          </div>
+        </header>
 
-        {summary && (
-          <div style={{ backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '18px', marginBottom: '22px' }}>
-            <h2 style={{ margin: '0 0 12px 0', fontSize: '1.1rem', color: '#0f172a' }}>
-              Landlord &amp; Arcade Portfolio Overview
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-              <div style={{ padding: '14px', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Occupancy ({summary.propertyCount} Properties)</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
-                  {summary.occupiedUnits} / {summary.totalUnits} Units Occupied
+        <main style={{ padding: '22px', maxWidth: '1180px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
+          {showPasswordModal && (
+            <form onSubmit={handlePasswordChange} style={{ backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '18px', marginBottom: '20px', maxWidth: '420px' }}>
+              <h3 style={{ margin: '0 0 10px 0', fontSize: '1rem' }}>Change Password</h3>
+              {passwordMsg && (
+                <div style={{ padding: '8px 10px', borderRadius: '6px', marginBottom: '10px', fontSize: '0.84rem', backgroundColor: passwordMsg.type === 'ok' ? '#dcfce7' : '#fee2e2', color: passwordMsg.type === 'ok' ? '#166534' : '#991b1b' }}>
+                  {passwordMsg.text}
                 </div>
-                <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '3px' }}>
-                  Vacant Units: <strong>{summary.vacantUnits}</strong> • Expected/Mo: UGX {Math.round(summary.monthlyPotential).toLocaleString('en-US')}
+              )}
+              <input type="password" required placeholder="New password (min 6 chars)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ width: '100%', padding: '9px', borderRadius: '7px', border: '1px solid #cbd5e1', marginBottom: '10px', boxSizing: 'border-box' }} />
+              <input type="password" required placeholder="Confirm new password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} style={{ width: '100%', padding: '9px', borderRadius: '7px', border: '1px solid #cbd5e1', marginBottom: '12px', boxSizing: 'border-box' }} />
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="submit" disabled={updatingPassword} style={{ padding: '8px 14px', borderRadius: '7px', border: 'none', backgroundColor: '#d97706', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+                  {updatingPassword ? 'Updating...' : 'Update'}
+                </button>
+                <button type="button" onClick={() => setShowPasswordModal(false)} style={{ padding: '8px 12px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#fff', cursor: 'pointer' }}>
+                  Close
+                </button>
+              </div>
+            </form>
+          )}
+
+          {activeTab === 'dashboard' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '14px' }}>
+                <div onClick={() => setActiveTab('rent-payments')} style={{ backgroundColor: '#0f172a', color: '#fff', borderRadius: '14px', padding: '18px', cursor: 'pointer', borderBottom: '3px solid #f59e0b' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ backgroundColor: '#f59e0b', color: '#0f172a', fontWeight: 800, padding: '4px 8px', borderRadius: '7px', fontSize: '0.82rem' }}>UGX</span>
+                    <span style={{ color: '#475569', fontWeight: 800, fontSize: '1.1rem' }}>01</span>
+                  </div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#4ade80', marginTop: '12px' }}>
+                    UGX {Math.round(totalCollected).toLocaleString('en-US')}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: '4px' }}>Rent Collected</div>
+                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>Every payment, every unit</div>
+                </div>
+
+                <div onClick={() => setActiveTab('expenses')} style={{ backgroundColor: '#0f172a', color: '#fff', borderRadius: '14px', padding: '18px', cursor: 'pointer', borderBottom: '3px solid #f59e0b' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ backgroundColor: '#f59e0b', color: '#0f172a', fontWeight: 800, padding: '4px 8px', borderRadius: '7px', fontSize: '0.82rem' }}>NOI</span>
+                    <span style={{ color: '#475569', fontWeight: 800, fontSize: '1.1rem' }}>02</span>
+                  </div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: netLandlordIncome >= 0 ? '#fbbf24' : '#f87171', marginTop: '12px' }}>
+                    UGX {Math.round(netLandlordIncome).toLocaleString('en-US')}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: '4px' }}>Net Operating Income</div>
+                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>Rent + Retained Damages - Expenses</div>
+                </div>
+
+                <div onClick={() => setActiveTab('rent-payments')} style={{ backgroundColor: '#0f172a', color: '#fff', borderRadius: '14px', padding: '18px', cursor: 'pointer', borderBottom: '3px solid #f59e0b' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ backgroundColor: '#f59e0b', color: '#0f172a', fontWeight: 800, padding: '4px 8px', borderRadius: '7px', fontSize: '0.82rem' }}>DUE</span>
+                    <span style={{ color: '#475569', fontWeight: 800, fontSize: '1.1rem' }}>03</span>
+                  </div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f87171', marginTop: '12px' }}>
+                    UGX {Math.round(rentArrears + utilityArrears).toLocaleString('en-US')}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: '4px' }}>Rent &amp; Utility Roll Balances</div>
+                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>
+                    Rent: {Math.round(rentArrears).toLocaleString('en-US')} • Yaka/Water: {Math.round(utilityArrears).toLocaleString('en-US')}
+                  </div>
+                </div>
+
+                <div onClick={() => setActiveTab('tenants')} style={{ backgroundColor: '#0f172a', color: '#fff', borderRadius: '14px', padding: '18px', cursor: 'pointer', borderBottom: '3px solid #f59e0b' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ backgroundColor: '#f59e0b', color: '#0f172a', fontWeight: 800, padding: '4px 8px', borderRadius: '7px', fontSize: '0.82rem' }}>TRUST</span>
+                    <span style={{ color: '#475569', fontWeight: 800, fontSize: '1.1rem' }}>04</span>
+                  </div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#38bdf8', marginTop: '12px' }}>
+                    UGX {Math.round(depositsHeldInTrust).toLocaleString('en-US')}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: '4px' }}>Deposits Held &amp; URA/Expenses</div>
+                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>
+                    Recovered: {Math.round(recoveredMaintenanceFunds).toLocaleString('en-US')} • Tax/KCCA: {Math.round(taxAndRatesTotal).toLocaleString('en-US')}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '16px' }}>
+                <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0f172a', marginBottom: '12px' }}>
+                    Unit Occupancy &amp; Status Mix
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
+                    <svg width="104" height="104" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r={radius} fill="none" stroke="#e2e8f0" strokeWidth="12" />
+                      <circle cx="50" cy="50" r={radius} fill="none" stroke="#16a34a" strokeWidth="12" strokeDasharray={`${occupiedDash} ${circumference}`} transform="rotate(-90 50 50)" />
+                      <circle cx="50" cy="50" r={radius} fill="none" stroke="#f59e0b" strokeWidth="12" strokeDasharray={`${vacantDash} ${circumference}`} strokeDashoffset={-occupiedDash} transform="rotate(-90 50 50)" />
+                      <text x="50" y="54" textAnchor="middle" fontSize="16" fontWeight="800" fill="#0f172a">{occupancyRate}%</text>
+                    </svg>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.85rem' }}>
+                      <div><span style={{ color: '#16a34a', fontWeight: 800 }}>●</span> Occupied: <strong>{occupiedUnits}</strong></div>
+                      <div><span style={{ color: '#f59e0b', fontWeight: 800 }}>●</span> Vacant / Available: <strong>{vacantUnits}</strong></div>
+                      <div><span style={{ color: '#94a3b8', fontWeight: 800 }}>●</span> Under Maintenance: <strong>{maintenanceUnits}</strong></div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Total Units: {totalUnits}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0f172a', marginBottom: '12px' }}>
+                    Rent Collected vs. Arrears by Property
+                  </div>
+                  {propertyStats.length === 0 ? (
+                    <div style={{ fontSize: '0.85rem', color: '#64748b' }}>Add a property to view performance bars.</div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {propertyStats.slice(0, 5).map((ps) => {
+                        const colPct = Math.round((ps.collected / maxPropVal) * 100)
+                        const arrPct = Math.round((ps.arrears / maxPropVal) * 100)
+                        return (
+                          <div key={ps.id}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: '3px' }}>
+                              <strong style={{ color: '#1e293b' }}>{ps.name}</strong>
+                              <span style={{ color: '#475569' }}>UGX {Math.round(ps.collected).toLocaleString('en-US')}</span>
+                            </div>
+                            <div style={{ height: '9px', backgroundColor: '#f1f5f9', borderRadius: '99px', overflow: 'hidden', display: 'flex' }}>
+                              <div style={{ width: `${colPct}%`, backgroundColor: '#16a34a' }} />
+                              <div style={{ width: `${arrPct}%`, backgroundColor: '#ef4444' }} />
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div style={{ padding: '14px', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Total Rent Collected</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#16a34a', marginTop: '4px' }}>
-                  UGX {Math.round(summary.totalCollected).toLocaleString('en-US')}
+              <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0f172a' }}>
+                    Move-Ins, Move-Outs &amp; Deposit Settlements
+                  </div>
+                  <button type="button" onClick={() => setActiveTab('tenants')} style={{ padding: '6px 12px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}>
+                    Manage All Tenants →
+                  </button>
                 </div>
-                <div style={{ fontSize: '0.75rem', color: '#dc2626', marginTop: '3px' }}>
-                  Rent Arrears Due: <strong>UGX {Math.round(summary.rentArrears).toLocaleString('en-US')}</strong>
-                </div>
-              </div>
 
-              <div style={{ padding: '14px', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Deposits Held in Trust (Active)</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0369a1', marginTop: '4px' }}>
-                  UGX {Math.round(summary.depositsHeldInTrust).toLocaleString('en-US')}
-                </div>
-                <div style={{ fontSize: '0.75rem', color: '#15803d', marginTop: '3px' }}>
-                  Recovered Maintenance: <strong>UGX {Math.round(summary.recoveredMaintenanceFunds).toLocaleString('en-US')}</strong>
-                </div>
-                {(summary.totalDepositRefundable > 0 || summary.totalExtraDamageOwed > 0) && (
-                  <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '2px' }}>
-                    Refundable: UGX {Math.round(summary.totalDepositRefundable).toLocaleString('en-US')} • Extra Owed: UGX {Math.round(summary.totalExtraDamageOwed).toLocaleString('en-US')}
+                {filteredTenants.length === 0 ? (
+                  <div style={{ fontSize: '0.85rem', color: '#64748b' }}>No tenant leases recorded yet.</div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '10px' }}>
+                    {filteredTenants.slice(0, 6).map((t) => {
+                      const isVacated = t.leaseStatus === 'vacated'
+                      const unitLabel = typeof t.unit === 'object' ? t.unit?.unitCode : 'Unit'
+                      return (
+                        <div key={t.id} style={{ padding: '12px', borderRadius: '10px', border: `1px solid ${isVacated ? '#fcd34d' : '#e2e8f0'}`, backgroundColor: isVacated ? '#fffbeb' : '#f8fafc' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <strong style={{ fontSize: '0.88rem', color: '#0f172a' }}>{t.tenantName}</strong>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 7px', borderRadius: '99px', backgroundColor: isVacated ? '#fef3c7' : '#dcfce7', color: isVacated ? '#b45309' : '#166534' }}>
+                              {isVacated ? 'Moved Out' : 'Active'}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '4px' }}>
+                            Unit: <strong>{unitLabel}</strong> • Deposit: UGX {Number(t.securityDepositUGX || 0).toLocaleString('en-US')}
+                          </div>
+                          {isVacated ? (
+                            <div style={{ fontSize: '0.76rem', color: '#0f172a', marginTop: '4px' }}>
+                              Refundable: <strong style={{ color: '#16a34a' }}>UGX {Number(t.depositRefundedUGX || 0).toLocaleString('en-US')}</strong> • Extra Owed: <strong style={{ color: '#dc2626' }}>UGX {Number(t.extraDamageOwedUGX || 0).toLocaleString('en-US')}</strong>
+                            </div>
+                          ) : (
+                            <div style={{ fontSize: '0.75rem', color: '#0369a1', marginTop: '4px' }}>Held in Trust</div>
+                          )}
+                          <button type="button" onClick={() => openEditForm(t, 'tenants')} style={{ marginTop: '8px', padding: '4px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#fff', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer' }}>
+                            Inspect / Edit Lease
+                          </button>
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
               </div>
-
-              <div style={{ padding: '14px', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Building Expenses &amp; Utilities</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#d97706', marginTop: '4px' }}>
-                  UGX {Math.round(summary.totalExpenses).toLocaleString('en-US')}
-                </div>
-                <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '3px' }}>
-                  Tenant Yaka/NWSC Arrears: UGX {Math.round(summary.utilityArrears).toLocaleString('en-US')}
-                </div>
-              </div>
-
-              <div style={{ padding: '14px', borderRadius: '10px', backgroundColor: '#0f172a', color: '#fff' }}>
-                <div style={{ fontSize: '0.8rem', color: '#fbbf24' }}>Net Landlord Income</div>
-                <div style={{ fontSize: '1.2rem', fontWeight: 800, color: summary.netLandlordIncome >= 0 ? '#4ade80' : '#f87171', marginTop: '4px' }}>
-                  UGX {Math.round(summary.netLandlordIncome).toLocaleString('en-US')}
-                </div>
-                <div style={{ fontSize: '0.75rem', color: '#cbd5e1', marginTop: '3px' }}>
-                  Rent + Retained Damages minus Expenses
-                </div>
-              </div>
             </div>
-          </div>
-        )}
-        {currentModule && (
-          <>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-              <div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#d97706' }}>{currentModule.badge}</span>
-                <h2 style={{ margin: '2px 0 0 0', fontSize: '1.35rem', color: '#0f172a' }}>{currentModule.title}</h2>
-              </div>
+          )}
+          {currentModule && (
+            <>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+                <div>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#d97706' }}>{currentModule.badge}</span>
+                  <h2 style={{ margin: '2px 0 0 0', fontSize: '1.35rem', color: '#0f172a' }}>{currentModule.title}</h2>
+                </div>
 
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                {records.length > 0 && (
-                  <button type="button" onClick={exportCSV} style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '0.86rem', cursor: 'pointer' }}>
-                    Export CSV / Excel
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button type="button" onClick={() => setShowColModal(!showColModal)} style={{ padding: '9px 13px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#334155', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}>
+                    ⚙️ Customize Columns
                   </button>
-                )}
-                {!showForm && (
-                  <button type="button" onClick={openCreateForm} style={{ padding: '10px 16px', borderRadius: '8px', border: 'none', backgroundColor: '#16a34a', color: '#fff', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer' }}>
-                    + Add New Entry
-                  </button>
-                )}
+                  {getModuleRecords(currentModule.slug).length > 0 && (
+                    <button type="button" onClick={exportCSV} style={{ padding: '9px 13px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}>
+                      Export CSV
+                    </button>
+                  )}
+                  {!showForm && (
+                    <button type="button" onClick={() => openCreateForm()} style={{ padding: '9px 15px', borderRadius: '8px', border: 'none', backgroundColor: '#16a34a', color: '#fff', fontWeight: 700, fontSize: '0.86rem', cursor: 'pointer' }}>
+                      + Add New Entry
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {feedback && (
-              <div style={{ padding: '12px 14px', borderRadius: '8px', marginBottom: '16px', backgroundColor: feedback.type === 'ok' ? '#dcfce7' : '#fee2e2', color: feedback.type === 'ok' ? '#166534' : '#991b1b', fontSize: '0.88rem', fontWeight: 600 }}>
-                {feedback.text}
-              </div>
-            )}
+              {showColModal && (
+                <div style={{ backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '16px', marginBottom: '16px', maxWidth: '460px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                    <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>Customize Table Columns</strong>
+                    <button type="button" onClick={() => setShowColModal(false)} style={{ border: 'none', background: 'transparent', fontWeight: 700, cursor: 'pointer' }}>✕</button>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    {currentModule.summaryCols.map((col) => {
+                      const checked = getActiveCols(currentModule).some((c) => c.key === col.key)
+                      return (
+                        <label key={col.key} style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.84rem', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={checked} onChange={() => toggleColumn(currentModule.slug, col.key)} />
+                          <span>{col.label}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
 
-            {showForm && (
-              <form onSubmit={handleSave} style={{ backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '20px', marginBottom: '22px' }}>
-                <h3 style={{ margin: '0 0 14px 0', fontSize: '1.05rem', color: '#0f172a' }}>
-                  {editingId ? `Update ${currentModule.title}` : `New ${currentModule.title}`}
-                </h3>
+              {feedback && (
+                <div style={{ padding: '12px 14px', borderRadius: '8px', marginBottom: '16px', backgroundColor: feedback.type === 'ok' ? '#dcfce7' : '#fee2e2', color: feedback.type === 'ok' ? '#166534' : '#991b1b', fontSize: '0.88rem', fontWeight: 600 }}>
+                  {feedback.text}
+                </div>
+              )}
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '14px' }}>
-                  {currentModule.fields.map((field) => (
-                    <div key={field.name} style={{ gridColumn: field.type === 'textarea' ? '1 / -1' : undefined }}>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '5px' }}>
-                        {field.label} {field.required ? '*' : ''}
-                      </label>
+              {showForm && (
+                <form onSubmit={handleSave} style={{ backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '20px', marginBottom: '22px' }}>
+                  <h3 style={{ margin: '0 0 14px 0', fontSize: '1.05rem', color: '#0f172a' }}>
+                    {editingId ? `Update ${currentModule.title}` : `New ${currentModule.title}`}
+                  </h3>
 
-                      {field.readOnlyOnCreate && !editingId ? (
-                        <input type="text" disabled value={field.placeholder || 'Auto-generated upon save'} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: '1px dashed #94a3b8', backgroundColor: '#f1f5f9', color: '#475569', fontWeight: 600, boxSizing: 'border-box' }} />
-                      ) : field.type === 'select' ? (
-                        <select required={field.required} value={formValues[field.name] ?? ''} onChange={(e) => handleFieldChange(field.name, e.target.value)} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#fff' }}>
-                          {field.options?.map((opt) => (
-                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                          ))}
-                        </select>
-                      ) : field.type === 'relation' ? (
-                        <select required={field.required} value={formValues[field.name] ?? ''} onChange={(e) => handleFieldChange(field.name, e.target.value)} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#fff' }}>
-                          <option value="">-- Select --</option>
-                          {(relations[field.relationTo!] || []).map((rel: any) => (
-                            <option key={rel.id} value={rel.id}>{rel[field.relationLabelKey || 'id']}</option>
-                          ))}
-                        </select>
-                      ) : field.type === 'textarea' ? (
-                        <textarea required={field.required} rows={2} value={formValues[field.name] ?? ''} onChange={(e) => handleFieldChange(field.name, e.target.value)} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }} />
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '14px' }}>
+                    {currentModule.fields.map((field) => (
+                      <div key={field.name} style={{ gridColumn: field.type === 'textarea' ? '1 / -1' : undefined }}>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '5px' }}>
+                          {field.label} {field.required ? '*' : ''}
+                        </label>
+
+                        {field.readOnlyOnCreate && !editingId ? (
+                          <input type="text" disabled value={field.placeholder || 'Auto-generated upon save'} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: '1px dashed #94a3b8', backgroundColor: '#f1f5f9', color: '#475569', fontWeight: 600, boxSizing: 'border-box' }} />
+                        ) : field.type === 'select' ? (
+                          <select required={field.required} value={formValues[field.name] ?? ''} onChange={(e) => handleFieldChange(field.name, e.target.value)} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#fff' }}>
+                            {field.options?.map((opt) => (
+                              <option key={opt.value} value={opt.value}>{opt.label}</option>
+                            ))}
+                          </select>
+                        ) : field.type === 'relation' ? (
+                          <select required={field.required} value={formValues[field.name] ?? ''} onChange={(e) => handleFieldChange(field.name, e.target.value)} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#fff' }}>
+                            <option value="">-- Select --</option>
+                            {getRelationList(field.relationTo!).map((rel: any) => (
+                              <option key={rel.id} value={rel.id}>{rel[field.relationLabelKey || 'id']}</option>
+                            ))}
+                          </select>
+                        ) : field.type === 'textarea' ? (
+                          <textarea required={field.required} rows={2} value={formValues[field.name] ?? ''} onChange={(e) => handleFieldChange(field.name, e.target.value)} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }} />
+                        ) : (
+                          <input type={field.type} required={field.required} readOnly={field.readOnlyOnCreate && Boolean(editingId)} value={formValues[field.name] ?? ''} onChange={(e) => handleFieldChange(field.name, e.target.value)} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }} />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {currentModule.slug === 'tenants' && (
+                    <div style={{ marginTop: '16px', padding: '14px', borderRadius: '10px', backgroundColor: formValues.leaseStatus === 'vacated' ? '#fffbeb' : '#f0f9ff', border: `1px solid ${formValues.leaseStatus === 'vacated' ? '#f59e0b' : '#bae6fd'}` }}>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>
+                        {formValues.leaseStatus === 'vacated' ? 'Move-Out Security Deposit & Damage Settlement Preview' : 'Active Lease Security Deposit Trust Status'}
+                      </div>
+                      {formValues.leaseStatus === 'vacated' ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', fontSize: '0.86rem' }}>
+                          <div>Net Deposit Refundable: <strong style={{ color: '#16a34a' }}>UGX {Math.max(0, Number(formValues.securityDepositUGX || 0) - Number(formValues.damageDeductionsUGX || 0)).toLocaleString('en-US')}</strong></div>
+                          <div>Retained Maintenance: <strong style={{ color: '#0369a1' }}>UGX {Math.min(Number(formValues.securityDepositUGX || 0), Number(formValues.damageDeductionsUGX || 0)).toLocaleString('en-US')}</strong></div>
+                          <div>Extra Damage Owed: <strong style={{ color: '#dc2626' }}>UGX {Math.max(0, Number(formValues.damageDeductionsUGX || 0) - Number(formValues.securityDepositUGX || 0)).toLocaleString('en-US')}</strong></div>
+                        </div>
                       ) : (
-                        <input type={field.type} required={field.required} readOnly={field.readOnlyOnCreate && Boolean(editingId)} value={formValues[field.name] ?? ''} onChange={(e) => handleFieldChange(field.name, e.target.value)} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }} />
+                        <div style={{ fontSize: '0.85rem', color: '#0369a1' }}>
+                          Full Security Deposit of <strong>UGX {Number(formValues.securityDepositUGX || 0).toLocaleString('en-US')}</strong> is held in trust while Active.
+                        </div>
                       )}
                     </div>
-                  ))}
-                </div>
+                  )}
 
-                {currentModule.slug === 'tenants' && (
-                  <div style={{ marginTop: '16px', padding: '14px', borderRadius: '10px', backgroundColor: formValues.leaseStatus === 'vacated' ? '#fffbeb' : '#f0f9ff', border: `1px solid ${formValues.leaseStatus === 'vacated' ? '#f59e0b' : '#bae6fd'}` }}>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>
-                      {formValues.leaseStatus === 'vacated' ? 'Move-Out Security Deposit & Damage Settlement Preview' : 'Active Lease Security Deposit Trust Status'}
-                    </div>
-                    {formValues.leaseStatus === 'vacated' ? (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', fontSize: '0.86rem' }}>
-                        <div>Net Deposit Refundable: <strong style={{ color: '#16a34a' }}>UGX {liveNetRefundable.toLocaleString('en-US')}</strong></div>
-                        <div>Retained Maintenance Funds: <strong style={{ color: '#0369a1' }}>UGX {liveRetainedMaintenance.toLocaleString('en-US')}</strong></div>
-                        <div>Extra Damage Owed by Tenant: <strong style={{ color: liveExtraOwed > 0 ? '#dc2626' : '#475569' }}>UGX {liveExtraOwed.toLocaleString('en-US')}</strong></div>
-                      </div>
-                    ) : (
-                      <div style={{ fontSize: '0.85rem', color: '#0369a1' }}>
-                        Full Security Deposit of <strong>UGX {liveDeposit.toLocaleString('en-US')}</strong> will be held in trust until Lease Status is changed to <strong>Vacated / Moved Out</strong>.
-                      </div>
-                    )}
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
+                    <button type="submit" disabled={saving} style={{ padding: '10px 18px', borderRadius: '8px', border: 'none', backgroundColor: '#0f172a', color: '#fbbf24', fontWeight: 700, cursor: 'pointer' }}>
+                      {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Submit Entry'}
+                    </button>
+                    <button type="button" onClick={() => { setShowForm(false); setEditingId(null) }} style={{ padding: '10px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#334155', fontWeight: 600, cursor: 'pointer' }}>
+                      Cancel
+                    </button>
                   </div>
-                )}
-
-                <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
-                  <button type="submit" disabled={saving} style={{ padding: '10px 18px', borderRadius: '8px', border: 'none', backgroundColor: '#0f172a', color: '#fbbf24', fontWeight: 700, cursor: 'pointer' }}>
-                    {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Submit Entry'}
-                  </button>
-                  <button type="button" onClick={() => { setShowForm(false); setEditingId(null) }} style={{ padding: '10px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#334155', fontWeight: 600, cursor: 'pointer' }}>
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            )}
-            <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', overflowX: 'auto' }}>
-              {loadingData ? (
-                <div style={{ padding: '24px', color: '#64748b' }}>Loading records...</div>
-              ) : records.length === 0 ? (
-                <div style={{ padding: '24px', color: '#64748b' }}>No records found in {currentModule.title} yet.</div>
-              ) : (
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
-                  <thead>
-                    <tr style={{ backgroundColor: '#f1f5f9', textAlign: 'left' }}>
-                      {currentModule.summaryCols.map((col) => (
-                        <th key={col.key} style={{ padding: '12px 14px', color: '#334155', fontWeight: 700 }}>{col.label}</th>
-                      ))}
-                      <th style={{ padding: '12px 14px' }}>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {records.map((doc) => (
-                      <tr key={doc.id} style={{ borderTop: '1px solid #e2e8f0' }}>
-                        {currentModule.summaryCols.map((col) => {
-                          let val = doc[col.key]
-                          if (col.relationKey && val && typeof val === 'object') val = val[col.relationKey]
-                          else if (col.isUGX && val !== undefined && val !== null) {
-                            val = `UGX ${Number(val).toLocaleString('en-US')}`
-                          } else if (col.key.toLowerCase().includes('date') && val) {
-                            val = new Date(val).toLocaleDateString('en-GB')
-                          }
-                          return (
-                            <td key={col.key} style={{ padding: '11px 14px', color: '#1e293b' }}>{val ?? '—'}</td>
-                          )
-                        })}
-                        <td style={{ padding: '11px 14px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                          <button type="button" onClick={() => openEditForm(doc)} style={{ padding: '5px 11px', borderRadius: '6px', border: '1px solid #2563eb', backgroundColor: '#eff6ff', color: '#1d4ed8', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}>
-                            Edit
-                          </button>
-                          {currentModule.slug === 'rent-payments' && (
-                            <>
-                              <button type="button" onClick={() => downloadRentReceiptPDF(doc)} style={{ padding: '5px 11px', borderRadius: '6px', border: '1px solid #16a34a', backgroundColor: '#f0fdf4', color: '#15803d', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}>
-                                Download PDF
-                              </button>
-                              {Number(doc.balanceDueUGX || 0) > 0 && (
-                                <button type="button" onClick={() => sendWhatsAppReminder(doc)} style={{ padding: '5px 11px', borderRadius: '6px', border: '1px solid #d97706', backgroundColor: '#fffbeb', color: '#b45309', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}>
-                                  WhatsApp Arrears
-                                </button>
-                              )}
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                </form>
               )}
-            </div>
-          </>
-        )}
-      </main>
+              <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', overflowX: 'auto' }}>
+                {loadingData ? (
+                  <div style={{ padding: '24px', color: '#64748b' }}>Loading records...</div>
+                ) : getModuleRecords(currentModule.slug).length === 0 ? (
+                  <div style={{ padding: '24px', color: '#64748b' }}>No matching records found in {currentModule.title}.</div>
+                ) : (
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#f1f5f9', textAlign: 'left' }}>
+                        {getActiveCols(currentModule).map((col) => (
+                          <th key={col.key} style={{ padding: '12px 14px', color: '#334155', fontWeight: 700 }}>{col.label}</th>
+                        ))}
+                        <th style={{ padding: '12px 14px' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {getModuleRecords(currentModule.slug).map((doc) => (
+                        <tr key={doc.id} style={{ borderTop: '1px solid #e2e8f0' }}>
+                          {getActiveCols(currentModule).map((col) => {
+                            let val = doc[col.key]
+                            if (col.relationKey && val && typeof val === 'object') val = val[col.relationKey]
+                            else if (col.isUGX && val !== undefined && val !== null) val = `UGX ${Number(val).toLocaleString('en-US')}`
+                            else if (col.key.toLowerCase().includes('date') && val) val = new Date(val).toLocaleDateString('en-GB')
+                            return (
+                              <td key={col.key} style={{ padding: '11px 14px', color: '#1e293b' }}>{val ?? '—'}</td>
+                            )
+                          })}
+                          <td style={{ padding: '11px 14px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <button type="button" onClick={() => openEditForm(doc)} style={{ padding: '5px 11px', borderRadius: '6px', border: '1px solid #2563eb', backgroundColor: '#eff6ff', color: '#1d4ed8', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}>
+                              Edit
+                            </button>
+                            {currentModule.slug === 'rent-payments' && (
+                              <>
+                                <button type="button" onClick={() => downloadRentReceiptPDF(doc)} style={{ padding: '5px 11px', borderRadius: '6px', border: '1px solid #16a34a', backgroundColor: '#f0fdf4', color: '#15803d', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}>
+                                  Download PDF
+                                </button>
+                                {Number(doc.balanceDueUGX || 0) > 0 && (
+                                  <button type="button" onClick={() => sendWhatsAppReminder(doc)} style={{ padding: '5px 11px', borderRadius: '6px', border: '1px solid #d97706', backgroundColor: '#fffbeb', color: '#b45309', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}>
+                                    WhatsApp Arrears
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </>
+          )}
+        </main>
+      </div>
     </div>
   )
 }
