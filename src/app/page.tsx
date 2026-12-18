@@ -782,7 +782,7 @@ export default function NungiBuildITPortal() {
       setSaving(false)
     }
   }
-  if (!authChecked) {
+    if (!authChecked) {
     return <div style={{ padding: '40px', fontFamily: 'system-ui, sans-serif' }}>Loading Nungi-BuildIT ERP...</div>
   }
 
@@ -812,6 +812,53 @@ export default function NungiBuildITPortal() {
     )
   }
 
+  if (user.role === 'admin') {
+    return (
+      <div style={{ minHeight: '100vh', backgroundColor: '#0f172a', color: '#f8fafc', fontFamily: 'system-ui, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <div style={{ width: '100%', maxWidth: '560px', backgroundColor: '#1e293b', borderRadius: '16px', padding: '32px', borderTop: '4px solid #f59e0b', boxShadow: '0 14px 35px rgba(0,0,0,0.4)' }}>
+          <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#fbbf24', letterSpacing: '0.08em' }}>NUNGI-BUILDIT PLATFORM ADMINISTRATION</div>
+          <h1 style={{ margin: '6px 0 8px 0', fontSize: '1.5rem' }}>SaaS Subscriber Account Manager</h1>
+          <p style={{ margin: '0 0 22px 0', fontSize: '0.9rem', color: '#94a3b8', lineHeight: 1.5 }}>
+            Signed in as <strong>{user.fullName}</strong>. Client property records, rent ledgers, and tenant balances are strictly isolated and private to each Landlord account.
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
+            <a href="/admin/collections/users" style={{ display: 'block', textAlign: 'center', padding: '14px 18px', borderRadius: '10px', backgroundColor: '#d97706', color: '#fff', textDecoration: 'none', fontWeight: 800, fontSize: '0.96rem' }}>
+              Manage Landlord &amp; Caretaker Accounts →
+            </a>
+            <a href="/admin/collections/users/create" style={{ display: 'block', textAlign: 'center', padding: '12px 18px', borderRadius: '10px', backgroundColor: '#0f172a', color: '#fbbf24', textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem', border: '1px solid #334155' }}>
+              + Provision New Landlord / Caretaker Account
+            </a>
+          </div>
+
+          {showPasswordModal && (
+            <form onSubmit={handlePasswordChange} style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '16px', marginBottom: '18px' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '10px', color: '#fbbf24' }}>Update Admin Password</div>
+              {passwordMsg && (
+                <div style={{ padding: '8px 10px', borderRadius: '6px', marginBottom: '10px', fontSize: '0.84rem', backgroundColor: passwordMsg.type === 'ok' ? '#14532d' : '#7f1d1d', color: '#fff' }}>
+                  {passwordMsg.text}
+                </div>
+              )}
+              <input type="password" required placeholder="New password (min 6 chars)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ width: '100%', padding: '9px', borderRadius: '7px', border: '1px solid #334155', backgroundColor: '#1e293b', color: '#fff', marginBottom: '8px', boxSizing: 'border-box' }} />
+              <input type="password" required placeholder="Confirm new password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} style={{ width: '100%', padding: '9px', borderRadius: '7px', border: '1px solid #334155', backgroundColor: '#1e293b', color: '#fff', marginBottom: '10px', boxSizing: 'border-box' }} />
+              <button type="submit" disabled={updatingPassword} style={{ padding: '8px 14px', borderRadius: '7px', border: 'none', backgroundColor: '#16a34a', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+                {updatingPassword ? 'Updating...' : 'Save Password'}
+              </button>
+            </form>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #334155', paddingTop: '16px' }}>
+            <button type="button" onClick={() => { setShowPasswordModal(!showPasswordModal); setPasswordMsg(null) }} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #475569', backgroundColor: 'transparent', color: '#cbd5e1', fontSize: '0.84rem', cursor: 'pointer' }}>
+              Change Admin Password
+            </button>
+            <button type="button" onClick={handleLogout} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #7f1d1d', backgroundColor: 'transparent', color: '#f87171', fontSize: '0.84rem', fontWeight: 600, cursor: 'pointer' }}>
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
   const radius = 38
   const circumference = 2 * Math.PI * radius
   const occupiedDash = totalUnits > 0 ? (occupiedUnits / totalUnits) * circumference : 0
@@ -862,7 +909,6 @@ export default function NungiBuildITPortal() {
             )
           })}
         </div>
-
         <div style={{ padding: '14px', borderTop: '1px solid #1e293b', fontSize: '0.78rem', color: '#94a3b8' }}>
           <div style={{ fontWeight: 700, color: '#f8fafc' }}>{user.fullName}</div>
           <div style={{ marginBottom: '10px' }}>{ROLE_LABELS[user.role] || user.role}</div>
