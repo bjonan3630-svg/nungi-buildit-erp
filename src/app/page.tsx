@@ -198,6 +198,71 @@ const MODULES: ModuleDef[] = [
     ],
   },
   {
+    slug: 'work-orders',
+    title: 'Work Orders & Maintenance Tickets',
+    shortLabel: 'Work Orders',
+    icon: '🔧',
+    badge: 'Repairs & Subcontractors',
+    summaryCols: [
+      { key: 'ticketNumber', label: 'Ticket #' },
+      { key: 'reportedDate', label: 'Date' },
+      { key: 'property', label: 'Property', relationKey: 'propertyName' },
+      { key: 'unit', label: 'Unit', relationKey: 'unitCode' },
+      { key: 'priority', label: 'Priority' },
+      { key: 'issueDescription', label: 'Issue' },
+      { key: 'assignedTechnician', label: 'Technician' },
+      { key: 'actualCostUGX', label: 'Actual Cost (UGX)', isUGX: true },
+      { key: 'status', label: 'Status' },
+      { key: 'estimatedCostUGX', label: 'Estimate (UGX)', isUGX: true, defaultHidden: true },
+    ],
+    fields: [
+      { name: 'ticketNumber', label: 'Ticket # (Auto-generated)', type: 'text', readOnlyOnCreate: true, placeholder: 'Auto: NBI-WO-2026-001' },
+      { name: 'reportedDate', label: 'Date Reported', type: 'date', required: true },
+      { name: 'property', label: 'Building / Arcade', type: 'relation', relationTo: 'properties', relationLabelKey: 'propertyName', required: true },
+      { name: 'unit', label: 'Affected Unit / Shop (Optional)', type: 'relation', relationTo: 'units', relationLabelKey: 'unitCode' },
+      {
+        name: 'category',
+        label: 'Repair Category',
+        type: 'select',
+        required: true,
+        options: [
+          { label: 'Plumbing & Water Leaks', value: 'plumbing_electrical' },
+          { label: 'Electrical, Lights & Yaka Wiring', value: 'electrical' },
+          { label: 'Doors, Locks, Windows & Painting', value: 'carpentry_painting' },
+          { label: 'Roofing, Drainage & Masonry', value: 'structural' },
+          { label: 'Cleaning, Pest Control & Compound', value: 'cleaning_pest' },
+        ],
+      },
+      {
+        name: 'priority',
+        label: 'Priority Level',
+        type: 'select',
+        required: true,
+        options: [
+          { label: 'Urgent (Immediate Action)', value: 'urgent' },
+          { label: 'High Priority', value: 'high' },
+          { label: 'Normal', value: 'normal' },
+        ],
+      },
+      { name: 'issueDescription', label: 'Issue / Repair Description', type: 'text', required: true },
+      { name: 'assignedTechnician', label: 'Assigned Technician / Subcontractor', type: 'text' },
+      { name: 'technicianPhone', label: 'Technician Phone / WhatsApp (e.g. 25677...)', type: 'text' },
+      { name: 'estimatedCostUGX', label: 'Estimated Cost (UGX)', type: 'number' },
+      { name: 'actualCostUGX', label: 'Actual Cost Paid (UGX — auto-logs to Expenses when Completed)', type: 'number' },
+      {
+        name: 'status',
+        label: 'Ticket Status',
+        type: 'select',
+        required: true,
+        options: [
+          { label: 'Open / Reported', value: 'open' },
+          { label: 'In Progress', value: 'in_progress' },
+          { label: 'Completed (Logs Expense)', value: 'completed' },
+        ],
+      },
+    ],
+  },
+  {
     slug: 'utilities',
     title: 'Yaka & NWSC Utilities',
     shortLabel: 'Utilities',
@@ -293,6 +358,7 @@ export default function NungiBuildITPortal() {
     payments: any[]
     utilities: any[]
     expenses: any[]
+    workOrders: any[]
   }>({
     properties: [],
     units: [],
@@ -300,6 +366,7 @@ export default function NungiBuildITPortal() {
     payments: [],
     utilities: [],
     expenses: [],
+    workOrders: [],
   })
 
   const [loadingData, setLoadingData] = useState(false)
@@ -330,13 +397,14 @@ export default function NungiBuildITPortal() {
     if (!user) return
     setLoadingData(true)
     try {
-      const [propRes, unitRes, tenantRes, payRes, utilRes, expRes] = await Promise.all([
+      const [propRes, unitRes, tenantRes, payRes, utilRes, expRes, woRes] = await Promise.all([
         fetch('/api/properties?limit=500&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
         fetch('/api/units?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
         fetch('/api/tenants?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
         fetch('/api/rent-payments?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
         fetch('/api/utilities?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
         fetch('/api/expenses?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
+        fetch('/api/work-orders?limit=1000&sort=-createdAt', { credentials: 'include' }).then((r) => r.json()),
       ])
       setAllData({
         properties: propRes.docs || [],
@@ -345,6 +413,7 @@ export default function NungiBuildITPortal() {
         payments: payRes.docs || [],
         utilities: utilRes.docs || [],
         expenses: expRes.docs || [],
+        workOrders: woRes.docs || [],
       })
     } finally {
       setLoadingData(false)
@@ -370,6 +439,7 @@ export default function NungiBuildITPortal() {
   const filteredUtilities = allData.utilities.filter((u) => matchesProperty(unitToPropertyMap[getId(u.unit)] || ''))
   const filteredExpenses = allData.expenses.filter((e) => matchesProperty(getId(e.property)))
   const filteredProperties = allData.properties.filter((p) => matchesProperty(String(p.id)))
+  const filteredWorkOrders = allData.workOrders.filter((w) => matchesProperty(getId(w.property)))
 
   const occupiedUnits = filteredUnits.filter((u) => u.occupancyStatus === 'occupied').length
   const vacantUnits = filteredUnits.filter((u) => u.occupancyStatus === 'vacant').length
@@ -387,25 +457,24 @@ export default function NungiBuildITPortal() {
 
   let depositsHeldInTrust = 0
   let recoveredMaintenanceFunds = 0
-
   for (const t of filteredTenants) {
     const dep = Number(t.securityDepositUGX || 0)
     const ded = Number(t.damageDeductionsUGX || 0)
-    if (t.leaseStatus === 'active') {
-      depositsHeldInTrust += dep
-    } else {
-      recoveredMaintenanceFunds += Math.min(dep, ded)
-    }
+    if (t.leaseStatus === 'active') depositsHeldInTrust += dep
+    else recoveredMaintenanceFunds += Math.min(dep, ded)
   }
 
   const netLandlordIncome = totalCollected + recoveredMaintenanceFunds - totalExpenses
+
+  const openTickets = filteredWorkOrders.filter((w) => w.status === 'open').length
+  const inProgressTickets = filteredWorkOrders.filter((w) => w.status === 'in_progress').length
+  const urgentTickets = filteredWorkOrders.filter((w) => w.priority === 'urgent' && w.status !== 'completed').length
+
   const currentModule = MODULES.find((m) => m.slug === activeTab) || null
 
   const getActiveCols = (mod: ModuleDef) => {
     const saved = visibleCols[mod.slug]
-    if (saved && saved.length > 0) {
-      return mod.summaryCols.filter((c) => saved.includes(c.key))
-    }
+    if (saved && saved.length > 0) return mod.summaryCols.filter((c) => saved.includes(c.key))
     return mod.summaryCols.filter((c) => !c.defaultHidden)
   }
 
@@ -428,9 +497,11 @@ export default function NungiBuildITPortal() {
             ? filteredUnits
             : slug === 'properties'
               ? filteredProperties
-              : slug === 'utilities'
-                ? filteredUtilities
-                : filteredExpenses
+              : slug === 'work-orders'
+                ? filteredWorkOrders
+                : slug === 'utilities'
+                  ? filteredUtilities
+                  : filteredExpenses
 
     if (!searchQuery.trim()) return base
     const q = searchQuery.toLowerCase()
@@ -456,11 +527,8 @@ export default function NungiBuildITPortal() {
         body: JSON.stringify({ email, password }),
       })
       const data = await res.json()
-      if (!res.ok || !data?.user) {
-        setAuthError(data?.errors?.[0]?.message || 'Invalid email or password.')
-      } else {
-        setUser(data.user)
-      }
+      if (!res.ok || !data?.user) setAuthError(data?.errors?.[0]?.message || 'Invalid email or password.')
+      else setUser(data.user)
     } catch {
       setAuthError('Network error while signing in.')
     } finally {
@@ -493,9 +561,8 @@ export default function NungiBuildITPortal() {
         credentials: 'include',
         body: JSON.stringify({ password: newPassword }),
       })
-      if (!res.ok) {
-        setPasswordMsg({ type: 'err', text: 'Could not update password.' })
-      } else {
+      if (!res.ok) setPasswordMsg({ type: 'err', text: 'Could not update password.' })
+      else {
         setPasswordMsg({ type: 'ok', text: 'Password updated successfully!' })
         setNewPassword('')
         setConfirmPassword('')
@@ -616,6 +683,16 @@ export default function NungiBuildITPortal() {
     window.open(url, '_blank')
   }
 
+  function sendTechnicianWhatsApp(doc: any) {
+    const propObj = typeof doc.property === 'object' ? doc.property : null
+    const unitObj = typeof doc.unit === 'object' ? doc.unit : null
+    const rawPhone = String(doc.technicianPhone || '').replace(/[^0-9]/g, '')
+    const phone = rawPhone.startsWith('0') ? `256${rawPhone.slice(1)}` : rawPhone
+    const msg = `Work Order ${doc.ticketNumber || ''} (${String(doc.priority || '').toUpperCase()}): ${doc.issueDescription}. Location: ${propObj?.propertyName || ''} ${unitObj?.unitCode ? `- Unit ${unitObj.unitCode}` : ''}. Assigned to: ${doc.assignedTechnician || 'Technician'}.`
+    const url = phone ? `https://wa.me{phone}?text=${encodeURIComponent(msg)}` : `https://wa.me{encodeURIComponent(msg)}`
+    window.open(url, '_blank')
+  }
+
   function openCreateForm(targetSlug?: string) {
     const mod = targetSlug ? MODULES.find((m) => m.slug === targetSlug) : currentModule
     if (!mod) return
@@ -690,9 +767,10 @@ export default function NungiBuildITPortal() {
         setFeedback({ type: 'err', text: data?.errors?.[0]?.message || 'Could not save entry.' })
       } else {
         const saved = data?.doc || data
+        const refNum = saved?.receiptNumber || saved?.ticketNumber
         setFeedback({
           type: 'ok',
-          text: editingId ? 'Updated successfully.' : saved?.receiptNumber ? `Saved! Receipt #: ${saved.receiptNumber}` : 'Saved successfully.',
+          text: editingId ? 'Updated successfully.' : refNum ? `Saved! Reference #: ${refNum}` : 'Saved successfully.',
         })
         setShowForm(false)
         setEditingId(null)
@@ -741,12 +819,8 @@ export default function NungiBuildITPortal() {
 
   const propertyStats = allData.properties.map((prop) => {
     const pid = String(prop.id)
-    const pCollected = allData.payments
-      .filter((pay) => unitToPropertyMap[getId(pay.unit)] === pid)
-      .reduce((s, pay) => s + Number(pay.amountPaidUGX || 0), 0)
-    const pArrears = allData.payments
-      .filter((pay) => unitToPropertyMap[getId(pay.unit)] === pid)
-      .reduce((s, pay) => s + Number(pay.balanceDueUGX || 0), 0)
+    const pCollected = allData.payments.filter((pay) => unitToPropertyMap[getId(pay.unit)] === pid).reduce((s, pay) => s + Number(pay.amountPaidUGX || 0), 0)
+    const pArrears = allData.payments.filter((pay) => unitToPropertyMap[getId(pay.unit)] === pid).reduce((s, pay) => s + Number(pay.balanceDueUGX || 0), 0)
     return { id: pid, name: prop.propertyName, collected: pCollected, arrears: pArrears }
   })
   const maxPropVal = Math.max(1, ...propertyStats.map((p) => p.collected + p.arrears))
@@ -805,32 +879,25 @@ export default function NungiBuildITPortal() {
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <header style={{ backgroundColor: '#fff', padding: '12px 22px', borderBottom: '1px solid #e2e8f0', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
-            <select
-              value={selectedPropertyId}
-              onChange={(e) => setSelectedPropertyId(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 700, fontSize: '0.85rem', color: '#0f172a' }}
-            >
+            <select value={selectedPropertyId} onChange={(e) => setSelectedPropertyId(e.target.value)} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 700, fontSize: '0.85rem', color: '#0f172a' }}>
               <option value="all">🏢 All Properties ({allData.properties.length})</option>
               {allData.properties.map((p) => (
                 <option key={p.id} value={String(p.id)}>{p.propertyName}</option>
               ))}
             </select>
 
-            <input
-              type="text"
-              placeholder="Search tenant, unit, receipt #..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem', width: '210px' }}
-            />
+            <input type="text" placeholder="Search tenant, unit, ticket #..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem', width: '210px' }} />
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {user.role === 'admin' && (
               <a href="/admin" style={{ padding: '8px 12px', borderRadius: '8px', backgroundColor: '#0f172a', color: '#fbbf24', textDecoration: 'none', fontSize: '0.82rem', fontWeight: 700 }}>
                 Admin Panel →
               </a>
             )}
+            <button type="button" onClick={() => openCreateForm('work-orders')} style={{ padding: '8px 13px', borderRadius: '8px', border: '1px solid #d97706', backgroundColor: '#fffbeb', color: '#b45309', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}>
+              + Repair Ticket
+            </button>
             <button type="button" onClick={() => openCreateForm('rent-payments')} style={{ padding: '8px 14px', borderRadius: '8px', border: 'none', backgroundColor: '#16a34a', color: '#fff', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}>
               + Record Rent
             </button>
@@ -867,9 +934,7 @@ export default function NungiBuildITPortal() {
                     <span style={{ backgroundColor: '#f59e0b', color: '#0f172a', fontWeight: 800, padding: '4px 8px', borderRadius: '7px', fontSize: '0.82rem' }}>UGX</span>
                     <span style={{ color: '#475569', fontWeight: 800, fontSize: '1.1rem' }}>01</span>
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#4ade80', marginTop: '12px' }}>
-                    UGX {Math.round(totalCollected).toLocaleString('en-US')}
-                  </div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#4ade80', marginTop: '12px' }}>UGX {Math.round(totalCollected).toLocaleString('en-US')}</div>
                   <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: '4px' }}>Rent Collected</div>
                   <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>Every payment, every unit</div>
                 </div>
@@ -879,9 +944,7 @@ export default function NungiBuildITPortal() {
                     <span style={{ backgroundColor: '#f59e0b', color: '#0f172a', fontWeight: 800, padding: '4px 8px', borderRadius: '7px', fontSize: '0.82rem' }}>NOI</span>
                     <span style={{ color: '#475569', fontWeight: 800, fontSize: '1.1rem' }}>02</span>
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: netLandlordIncome >= 0 ? '#fbbf24' : '#f87171', marginTop: '12px' }}>
-                    UGX {Math.round(netLandlordIncome).toLocaleString('en-US')}
-                  </div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: netLandlordIncome >= 0 ? '#fbbf24' : '#f87171', marginTop: '12px' }}>UGX {Math.round(netLandlordIncome).toLocaleString('en-US')}</div>
                   <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: '4px' }}>Net Operating Income</div>
                   <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>Rent + Retained Damages - Expenses</div>
                 </div>
@@ -891,13 +954,9 @@ export default function NungiBuildITPortal() {
                     <span style={{ backgroundColor: '#f59e0b', color: '#0f172a', fontWeight: 800, padding: '4px 8px', borderRadius: '7px', fontSize: '0.82rem' }}>DUE</span>
                     <span style={{ color: '#475569', fontWeight: 800, fontSize: '1.1rem' }}>03</span>
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f87171', marginTop: '12px' }}>
-                    UGX {Math.round(rentArrears + utilityArrears).toLocaleString('en-US')}
-                  </div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f87171', marginTop: '12px' }}>UGX {Math.round(rentArrears + utilityArrears).toLocaleString('en-US')}</div>
                   <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: '4px' }}>Rent &amp; Utility Roll Balances</div>
-                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>
-                    Rent: {Math.round(rentArrears).toLocaleString('en-US')} • Yaka/Water: {Math.round(utilityArrears).toLocaleString('en-US')}
-                  </div>
+                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>Rent: {Math.round(rentArrears).toLocaleString('en-US')} • Yaka/Water: {Math.round(utilityArrears).toLocaleString('en-US')}</div>
                 </div>
 
                 <div onClick={() => setActiveTab('tenants')} style={{ backgroundColor: '#0f172a', color: '#fff', borderRadius: '14px', padding: '18px', cursor: 'pointer', borderBottom: '3px solid #f59e0b' }}>
@@ -905,20 +964,14 @@ export default function NungiBuildITPortal() {
                     <span style={{ backgroundColor: '#f59e0b', color: '#0f172a', fontWeight: 800, padding: '4px 8px', borderRadius: '7px', fontSize: '0.82rem' }}>TRUST</span>
                     <span style={{ color: '#475569', fontWeight: 800, fontSize: '1.1rem' }}>04</span>
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#38bdf8', marginTop: '12px' }}>
-                    UGX {Math.round(depositsHeldInTrust).toLocaleString('en-US')}
-                  </div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#38bdf8', marginTop: '12px' }}>UGX {Math.round(depositsHeldInTrust).toLocaleString('en-US')}</div>
                   <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: '4px' }}>Deposits Held &amp; URA/Expenses</div>
-                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>
-                    Recovered: {Math.round(recoveredMaintenanceFunds).toLocaleString('en-US')} • Tax/KCCA: {Math.round(taxAndRatesTotal).toLocaleString('en-US')}
-                  </div>
+                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>Recovered: {Math.round(recoveredMaintenanceFunds).toLocaleString('en-US')} • Tax/KCCA: {Math.round(taxAndRatesTotal).toLocaleString('en-US')}</div>
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
                 <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
-                  <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0f172a', marginBottom: '12px' }}>
-                    Unit Occupancy &amp; Status Mix
-                  </div>
+                  <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0f172a', marginBottom: '12px' }}>Unit Occupancy &amp; Status Mix</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
                     <svg width="104" height="104" viewBox="0 0 100 100">
                       <circle cx="50" cy="50" r={radius} fill="none" stroke="#e2e8f0" strokeWidth="12" />
@@ -926,25 +979,48 @@ export default function NungiBuildITPortal() {
                       <circle cx="50" cy="50" r={radius} fill="none" stroke="#f59e0b" strokeWidth="12" strokeDasharray={`${vacantDash} ${circumference}`} strokeDashoffset={-occupiedDash} transform="rotate(-90 50 50)" />
                       <text x="50" y="54" textAnchor="middle" fontSize="16" fontWeight="800" fill="#0f172a">{occupancyRate}%</text>
                     </svg>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.85rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '7px', fontSize: '0.84rem' }}>
                       <div><span style={{ color: '#16a34a', fontWeight: 800 }}>●</span> Occupied: <strong>{occupiedUnits}</strong></div>
-                      <div><span style={{ color: '#f59e0b', fontWeight: 800 }}>●</span> Vacant / Available: <strong>{vacantUnits}</strong></div>
-                      <div><span style={{ color: '#94a3b8', fontWeight: 800 }}>●</span> Under Maintenance: <strong>{maintenanceUnits}</strong></div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Total Units: {totalUnits}</div>
+                      <div><span style={{ color: '#f59e0b', fontWeight: 800 }}>●</span> Vacant: <strong>{vacantUnits}</strong></div>
+                      <div><span style={{ color: '#94a3b8', fontWeight: 800 }}>●</span> Maintenance: <strong>{maintenanceUnits}</strong></div>
                     </div>
                   </div>
                 </div>
 
                 <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
-                  <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0f172a', marginBottom: '12px' }}>
-                    Rent Collected vs. Arrears by Property
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                    <span style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0f172a' }}>Work Orders &amp; Subcontractors</span>
+                    <button type="button" onClick={() => setActiveTab('work-orders')} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#d97706', background: 'none', border: 'none', cursor: 'pointer' }}>View All →</button>
                   </div>
+                  <div style={{ display: 'flex', gap: '12px', marginBottom: '12px' }}>
+                    <div style={{ flex: 1, padding: '10px', borderRadius: '8px', backgroundColor: '#fef2f2', border: '1px solid #fecaca' }}>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#dc2626' }}>{urgentTickets}</div>
+                      <div style={{ fontSize: '0.74rem', color: '#991b1b', fontWeight: 600 }}>Urgent</div>
+                    </div>
+                    <div style={{ flex: 1, padding: '10px', borderRadius: '8px', backgroundColor: '#fffbeb', border: '1px solid #fde68a' }}>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#d97706' }}>{openTickets}</div>
+                      <div style={{ fontSize: '0.74rem', color: '#92400e', fontWeight: 600 }}>Open</div>
+                    </div>
+                    <div style={{ flex: 1, padding: '10px', borderRadius: '8px', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe' }}>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#2563eb' }}>{inProgressTickets}</div>
+                      <div style={{ fontSize: '0.74rem', color: '#1e40af', fontWeight: 600 }}>In Progress</div>
+                    </div>
+                  </div>
+                  {filteredWorkOrders.filter((w) => w.status !== 'completed').slice(0, 2).map((wo) => (
+                    <div key={wo.id} style={{ fontSize: '0.8rem', padding: '7px 10px', borderRadius: '7px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', marginTop: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span><strong>{wo.ticketNumber}</strong>: {wo.issueDescription}</span>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', color: wo.priority === 'urgent' ? '#dc2626' : '#d97706' }}>{wo.priority}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0f172a', marginBottom: '12px' }}>Rent Collected vs. Arrears</div>
                   {propertyStats.length === 0 ? (
-                    <div style={{ fontSize: '0.85rem', color: '#64748b' }}>Add a property to view performance bars.</div>
+                    <div style={{ fontSize: '0.85rem', color: '#64748b' }}>Add a property to view bars.</div>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {propertyStats.slice(0, 5).map((ps) => {
+                      {propertyStats.slice(0, 4).map((ps) => {
                         const colPct = Math.round((ps.collected / maxPropVal) * 100)
                         const arrPct = Math.round((ps.arrears / maxPropVal) * 100)
                         return (
@@ -953,7 +1029,7 @@ export default function NungiBuildITPortal() {
                               <strong style={{ color: '#1e293b' }}>{ps.name}</strong>
                               <span style={{ color: '#475569' }}>UGX {Math.round(ps.collected).toLocaleString('en-US')}</span>
                             </div>
-                            <div style={{ height: '9px', backgroundColor: '#f1f5f9', borderRadius: '99px', overflow: 'hidden', display: 'flex' }}>
+                            <div style={{ height: '8px', backgroundColor: '#f1f5f9', borderRadius: '99px', overflow: 'hidden', display: 'flex' }}>
                               <div style={{ width: `${colPct}%`, backgroundColor: '#16a34a' }} />
                               <div style={{ width: `${arrPct}%`, backgroundColor: '#ef4444' }} />
                             </div>
@@ -963,51 +1039,6 @@ export default function NungiBuildITPortal() {
                     </div>
                   )}
                 </div>
-              </div>
-
-              <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                  <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0f172a' }}>
-                    Move-Ins, Move-Outs &amp; Deposit Settlements
-                  </div>
-                  <button type="button" onClick={() => setActiveTab('tenants')} style={{ padding: '6px 12px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}>
-                    Manage All Tenants →
-                  </button>
-                </div>
-
-                {filteredTenants.length === 0 ? (
-                  <div style={{ fontSize: '0.85rem', color: '#64748b' }}>No tenant leases recorded yet.</div>
-                ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '10px' }}>
-                    {filteredTenants.slice(0, 6).map((t) => {
-                      const isVacated = t.leaseStatus === 'vacated'
-                      const unitLabel = typeof t.unit === 'object' ? t.unit?.unitCode : 'Unit'
-                      return (
-                        <div key={t.id} style={{ padding: '12px', borderRadius: '10px', border: `1px solid ${isVacated ? '#fcd34d' : '#e2e8f0'}`, backgroundColor: isVacated ? '#fffbeb' : '#f8fafc' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <strong style={{ fontSize: '0.88rem', color: '#0f172a' }}>{t.tenantName}</strong>
-                            <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 7px', borderRadius: '99px', backgroundColor: isVacated ? '#fef3c7' : '#dcfce7', color: isVacated ? '#b45309' : '#166534' }}>
-                              {isVacated ? 'Moved Out' : 'Active'}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '4px' }}>
-                            Unit: <strong>{unitLabel}</strong> • Deposit: UGX {Number(t.securityDepositUGX || 0).toLocaleString('en-US')}
-                          </div>
-                          {isVacated ? (
-                            <div style={{ fontSize: '0.76rem', color: '#0f172a', marginTop: '4px' }}>
-                              Refundable: <strong style={{ color: '#16a34a' }}>UGX {Number(t.depositRefundedUGX || 0).toLocaleString('en-US')}</strong> • Extra Owed: <strong style={{ color: '#dc2626' }}>UGX {Number(t.extraDamageOwedUGX || 0).toLocaleString('en-US')}</strong>
-                            </div>
-                          ) : (
-                            <div style={{ fontSize: '0.75rem', color: '#0369a1', marginTop: '4px' }}>Held in Trust</div>
-                          )}
-                          <button type="button" onClick={() => openEditForm(t, 'tenants')} style={{ marginTop: '8px', padding: '4px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#fff', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer' }}>
-                            Inspect / Edit Lease
-                          </button>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
               </div>
             </div>
           )}
@@ -1021,7 +1052,7 @@ export default function NungiBuildITPortal() {
 
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button type="button" onClick={() => setShowColModal(!showColModal)} style={{ padding: '9px 13px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#334155', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}>
-                    ⚙️ Customize Columns
+                    ⚙️ Columns
                   </button>
                   {getModuleRecords(currentModule.slug).length > 0 && (
                     <button type="button" onClick={exportCSV} style={{ padding: '9px 13px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}>
@@ -1162,7 +1193,7 @@ export default function NungiBuildITPortal() {
                             {currentModule.slug === 'rent-payments' && (
                               <>
                                 <button type="button" onClick={() => downloadRentReceiptPDF(doc)} style={{ padding: '5px 11px', borderRadius: '6px', border: '1px solid #16a34a', backgroundColor: '#f0fdf4', color: '#15803d', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}>
-                                  Download PDF
+                                  PDF Receipt
                                 </button>
                                 {Number(doc.balanceDueUGX || 0) > 0 && (
                                   <button type="button" onClick={() => sendWhatsAppReminder(doc)} style={{ padding: '5px 11px', borderRadius: '6px', border: '1px solid #d97706', backgroundColor: '#fffbeb', color: '#b45309', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}>
@@ -1170,6 +1201,11 @@ export default function NungiBuildITPortal() {
                                   </button>
                                 )}
                               </>
+                            )}
+                            {currentModule.slug === 'work-orders' && doc.status !== 'completed' && (
+                              <button type="button" onClick={() => sendTechnicianWhatsApp(doc)} style={{ padding: '5px 11px', borderRadius: '6px', border: '1px solid #d97706', backgroundColor: '#fffbeb', color: '#b45309', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}>
+                                Dispatch Tech
+                              </button>
                             )}
                           </td>
                         </tr>
