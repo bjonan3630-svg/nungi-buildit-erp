@@ -9,32 +9,31 @@ const dirname = path.dirname(filename)
 
 const isSuperAdmin: Access = ({ req: { user } }) => user?.role === 'admin'
 
-// Strictly scoped to the Landlord or their assigned Manager/Caretaker.
-// Super Admins ('admin') are intentionally excluded from reading client finances/records.
+const getOwnerId = (user: any) =>
+  user?.role === 'landlord'
+    ? user.id
+    : typeof user?.landlordAccount === 'object'
+      ? user?.landlordAccount?.id
+      : user?.landlordAccount
+
+// Both Landlord and Caretaker can view their estate records; Super Admin is excluded
 const tenantScopedRead: Access = ({ req: { user } }) => {
-  if (!user) return false
-  if (!['landlord', 'manager'].includes(user.role)) return false
-  const ownerId =
-    user.role === 'landlord'
-      ? user.id
-      : typeof user.landlordAccount === 'object'
-        ? user.landlordAccount?.id
-        : user.landlordAccount
-  if (!ownerId) return false
-  return { owner: { equals: ownerId } }
+  if (!user || !['landlord', 'manager'].includes(user.role)) return false
+  const ownerId = getOwnerId(user)
+  return ownerId ? { owner: { equals: ownerId } } : false
 }
 
-const tenantScopedWrite: Access = ({ req: { user } }) => {
-  if (!user) return false
-  if (!['landlord', 'manager'].includes(user.role)) return false
-  const ownerId =
-    user.role === 'landlord'
-      ? user.id
-      : typeof user.landlordAccount === 'object'
-        ? user.landlordAccount?.id
-        : user.landlordAccount
-  if (!ownerId) return false
-  return { owner: { equals: ownerId } }
+// Only Landlords can create, edit, or delete general properties, units, receipts, utilities, expenses & work orders
+const landlordOnlyWrite: Access = ({ req: { user } }) => {
+  if (!user || user.role !== 'landlord') return false
+  return { owner: { equals: user.id } }
+}
+
+// Both Landlords and Caretakers can create and edit Leases ('tenants' collection)
+const leaseWriteAccess: Access = ({ req: { user } }) => {
+  if (!user || !['landlord', 'manager'].includes(user.role)) return false
+  const ownerId = getOwnerId(user)
+  return ownerId ? { owner: { equals: ownerId } } : false
 }
 
 const Users: CollectionConfig = {
@@ -42,6 +41,18 @@ const Users: CollectionConfig = {
   auth: true,
   admin: { useAsTitle: 'email', group: 'Platform Administration' },
   access: {
+    {
+  read: tenantScopedRead,
+  create: leaseWriteAccess,
+  update: leaseWriteAccess,
+  delete: landlordOnlyWrite, // Only Landlord can delete a tenant/lease
+},
+  {
+  read: tenantScopedRead,
+  create: landlordOnlyWrite,
+  update: landlordOnlyWrite,
+  delete: landlordOnlyWrite, // Only Landlord can edit or delete
+  },
     admin: ({ req: { user } }) => user?.role === 'admin',
     read: ({ req: { user } }) => {
       if (!user) return false
