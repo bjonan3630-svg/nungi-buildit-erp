@@ -64,6 +64,16 @@ export default function NungiBuildITPortal() {
   if (!user) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#0f172a', padding: '20px', fontFamily: 'system-ui, sans-serif' }}>
+      <style>{`
+      @media (max-width: 768px) {
+    .erp-shell { flex-direction: column !important; }
+    .erp-mobile-bar { display: flex !important; }
+    .erp-sidebar {
+      display: ${mobileMenuOpen ? 'flex' : 'none'} !important;
+      width: 100% !important;
+    }
+  }
+       `}</style>  
         <form onSubmit={handleLogin} style={{ width: '100%', maxWidth: '380px', backgroundColor: '#1e293b', color: '#fff', padding: '26px', borderRadius: '12px' }}>
           <h2 style={{ margin: '0 0 14px 0', color: '#fbbf24' }}>Nungi-BuildIT ERP</h2>
           {authError && <div style={{ color: '#fca5a5', marginBottom: '10px', fontSize: '0.85rem' }}>{authError}</div>}
