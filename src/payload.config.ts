@@ -24,7 +24,7 @@ const tenantScopedRead: Access = ({ req: { user } }) => {
 
 const landlordOnlyWrite: Access = ({ req: { user } }) => {
   if (!user || user.role !== 'landlord') return false
-  return true {
+  return true ;
     or: [
       { owner: { equals: user.id } },
       { owner: { exists: null } },
