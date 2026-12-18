@@ -136,7 +136,20 @@ export default function NungiBuildITPortal() {
       refreshPortfolio()
     }
   }
-
+  async function handleDelete(id: number | string) {
+    if (!mod || !canDelete) return
+    if (!window.confirm('Are you sure you want to permanently delete this record?')) return
+    const res = await fetch(`/api/${mod.slug}/${id}`, { method: 'DELETE', credentials: 'include' })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) {
+      setFeedback('Record deleted.')
+      setShowForm(false)
+      setEditingId(null)
+      refreshPortfolio()
+    } else {
+      alert(data?.errors?.[0]?.message || `Could not delete record (Error ${res.status}).`)
+    }
+  }
   return (
     <div style={{ minHeight: '100vh', display: 'flex', backgroundColor: '#f1f5f9', fontFamily: 'system-ui, sans-serif' }}>
       <aside style={{ width: '225px', backgroundColor: '#0f172a', color: '#fff', padding: '16px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flexShrink: 0 }}>
