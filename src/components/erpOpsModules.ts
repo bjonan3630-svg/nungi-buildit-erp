@@ -152,8 +152,8 @@ export const OPS_MODULES: ModuleDef[] = [
   },
   {
     slug: 'expenses',
-    title: 'Building Expenses & Tax',
-    shortLabel: 'Expenses & Tax',
+    title: 'Building & Caretaker Expenses',
+    shortLabel: 'Expenses',
     icon: '🛠️',
     summaryCols: [
       { key: 'expenseDate', label: 'Date' },
@@ -174,7 +174,6 @@ export const OPS_MODULES: ModuleDef[] = [
           { label: 'Repairs & Maintenance', value: 'repairs' },
           { label: 'Security & Cleaning', value: 'security_cleaning' },
           { label: 'Common Utilities', value: 'common_utilities' },
-          { label: 'KCCA & URA Tax', value: 'taxes_kcca' },
           { label: 'Caretaker Admin', value: 'caretaker_admin' },
         ],
       },
