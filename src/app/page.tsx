@@ -6,6 +6,8 @@ import { ROLE_LABELS } from '../components/erpTypes'
 import { ALL_MODULES } from '../components/erpOpsModules'
 import { SuperAdminConsole } from '../components/SuperAdminConsole'
 import { ExecutiveDashboard } from '../components/ExecutiveDashboard'
+import { TenantsLedgerTab } from '../components/TenantsLedgerTab'
+import { UgandaTaxTab } from '../components/UgandaTaxTab'
 
 export default function NungiBuildITPortal() {
   const [user, setUser] = useState<any>(null)
@@ -74,20 +76,24 @@ export default function NungiBuildITPortal() {
   }
   if (user.role === 'admin') return <SuperAdminConsole user={user} onLogout={handleLogout} />
 
+  const isLandlord = user.role === 'landlord'
   const getId = (v: any) => (v && typeof v === 'object' ? String(v.id) : v ? String(v) : '')
   const unitToProp: Record<string, string> = {}
   for (const u of allData.units) unitToProp[String(u.id)] = getId(u.property)
   const okProp = (pid: string) => selectedPropertyId === 'all' || pid === selectedPropertyId
 
   const fUnits = allData.units.filter((u: any) => okProp(getId(u.property)))
-  const fTenants = allData.tenants.filter((t: any) => okProp(unitToProp[getId(t.unit)] || ''))
+  const fLeases = allData.tenants.filter((t: any) => okProp(unitToProp[getId(t.unit)] || ''))
   const fPayments = allData.payments.filter((p: any) => okProp(unitToProp[getId(p.unit)] || ''))
   const fUtilities = allData.utilities.filter((u: any) => okProp(unitToProp[getId(u.unit)] || ''))
   const fExpenses = allData.expenses.filter((e: any) => okProp(getId(e.property)))
   const fWorkOrders = allData.workOrders.filter((w: any) => okProp(getId(w.property)))
-  const mod = ALL_MODULES.find((m) => m.slug === activeTab) || null
 
-  const recordsMap: Record<string, any[]> = { 'rent-payments': fPayments, tenants: fTenants, units: fUnits, properties: allData.properties, 'work-orders': fWorkOrders, utilities: fUtilities, expenses: fExpenses }
+  const mod = ALL_MODULES.find((m) => m.slug === activeTab) || null
+  const canCreateOrEdit = mod ? isLandlord || (user.role === 'manager' && mod.slug === 'tenants') : false
+  const canDelete = Boolean(mod && isLandlord)
+
+  const recordsMap: Record<string, any[]> = { 'rent-payments': fPayments, tenants: fLeases, units: fUnits, properties: allData.properties, 'work-orders': fWorkOrders, utilities: fUtilities, expenses: fExpenses }
   const activeRecords = (mod ? recordsMap[mod.slug] || [] : []).filter((d) => !searchQuery || JSON.stringify(d).toLowerCase().includes(searchQuery.toLowerCase()))
   function downloadPDF(doc: any) {
     const pdf = new jsPDF()
@@ -98,14 +104,19 @@ export default function NungiBuildITPortal() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
-    if (!mod) return
+    if (!mod || !canCreateOrEdit) return
     const body: any = {}
     for (const f of mod.fields) {
       if (f.readOnlyOnCreate && !editingId) continue
       const v = formValues[f.name]
-      if (v !== '' && v !== undefined) body[f.name] = f.type === 'number' || f.type === 'relation' ? Number(v) : v
+      if (v !== '' && v !== undefined) body[f.name] = f.type === 'number' || f.type === 'relation' ? Number(typeof v === 'object' ? v.id : v) : v
     }
-    const res = await fetch(editingId ? `/api/${mod.slug}/${editingId}` : `/api/${mod.slug}`, { method: editingId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) })
+    const res = await fetch(editingId ? `/api/${mod.slug}/${editingId}` : `/api/${mod.slug}`, {
+      method: editingId ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body),
+    })
     if (res.ok) {
       setFeedback('Saved successfully.')
       setShowForm(false)
@@ -114,15 +125,31 @@ export default function NungiBuildITPortal() {
     }
   }
 
+  async function handleDelete(id: number | string) {
+    if (!mod || !canDelete) return
+    if (!window.confirm('Are you sure you want to permanently delete this record?')) return
+    const res = await fetch(`/api/${mod.slug}/${id}`, { method: 'DELETE', credentials: 'include' })
+    if (res.ok) {
+      setFeedback('Record deleted.')
+      setShowForm(false)
+      setEditingId(null)
+      refreshPortfolio()
+    }
+  }
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', backgroundColor: '#f1f5f9', fontFamily: 'system-ui, sans-serif' }}>
-      <aside style={{ width: '220px', backgroundColor: '#0f172a', color: '#fff', padding: '16px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+      <aside style={{ width: '225px', backgroundColor: '#0f172a', color: '#fff', padding: '16px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flexShrink: 0 }}>
         <div>
           <div style={{ fontWeight: 800, color: '#fbbf24', padding: '0 8px 14px 8px' }}>NUNGI-BUILDIT ERP</div>
           <button type="button" onClick={() => { setActiveTab('dashboard'); setShowForm(false) }} style={{ width: '100%', padding: '9px 10px', borderRadius: '7px', border: 'none', backgroundColor: activeTab === 'dashboard' ? '#d97706' : 'transparent', color: '#fff', fontWeight: 700, textAlign: 'left', cursor: 'pointer' }}>📊 Dashboard</button>
+          <button type="button" onClick={() => { setActiveTab('tenants-ledger'); setShowForm(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '7px', border: 'none', backgroundColor: activeTab === 'tenants-ledger' ? '#1e293b' : 'transparent', color: activeTab === 'tenants-ledger' ? '#fbbf24' : '#cbd5e1', textAlign: 'left', cursor: 'pointer', marginTop: '3px' }}>👤 Tenants (Ledger)</button>
           {ALL_MODULES.map((m) => (
-            <button key={m.slug} type="button" onClick={() => { setActiveTab(m.slug); setShowForm(false); setFeedback('') }} style={{ width: '100%', padding: '8px 10px', borderRadius: '7px', border: 'none', backgroundColor: activeTab === m.slug ? '#1e293b' : 'transparent', color: activeTab === m.slug ? '#fbbf24' : '#cbd5e1', textAlign: 'left', cursor: 'pointer', marginTop: '3px' }}>{m.icon} {m.shortLabel}</button>
+            <button key={m.slug} type="button" onClick={() => { setActiveTab(m.slug); setShowForm(false); setFeedback('') }} style={{ width: '100%', padding: '8px 10px', borderRadius: '7px', border: 'none', backgroundColor: activeTab === m.slug ? '#1e293b' : 'transparent', color: activeTab === m.slug ? '#fbbf24' : '#cbd5e1', textAlign: 'left', cursor: 'pointer', marginTop: '3px' }}>
+              {m.icon} {m.slug === 'tenants' ? 'Leases' : m.shortLabel}
+            </button>
           ))}
+          <button type="button" onClick={() => { setActiveTab('ura-tax'); setShowForm(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '7px', border: 'none', backgroundColor: activeTab === 'ura-tax' ? '#1e293b' : 'transparent', color: activeTab === 'ura-tax' ? '#fbbf24' : '#cbd5e1', textAlign: 'left', cursor: 'pointer', marginTop: '3px' }}>🇺🇬 Uganda Tax (URA)</button>
         </div>
         <div style={{ fontSize: '0.78rem', color: '#94a3b8', padding: '8px' }}>
           <div>{user.fullName} ({ROLE_LABELS[user.role]})</div>
@@ -138,17 +165,23 @@ export default function NungiBuildITPortal() {
           </select>
           <input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ padding: '8px', borderRadius: '7px', border: '1px solid #cbd5e1' }} />
         </div>
-
-        {activeTab === 'dashboard' && <ExecutiveDashboard allData={allData} filteredUnits={fUnits} filteredPayments={fPayments} filteredUtilities={fUtilities} filteredExpenses={fExpenses} filteredTenants={fTenants} filteredWorkOrders={fWorkOrders} unitToPropertyMap={unitToProp} onNavigate={(t: string) => setActiveTab(t)} />}
+        {activeTab === 'dashboard' && <ExecutiveDashboard allData={allData} filteredUnits={fUnits} filteredPayments={fPayments} filteredUtilities={fUtilities} filteredExpenses={fExpenses} filteredTenants={fLeases} filteredWorkOrders={fWorkOrders} unitToPropertyMap={unitToProp} onNavigate={(t: string) => setActiveTab(t === 'tenants' ? 'tenants-ledger' : t)} />}
+        {activeTab === 'tenants-ledger' && <TenantsLedgerTab leases={fLeases} payments={fPayments} units={fUnits} />}
+        {activeTab === 'ura-tax' && <UgandaTaxTab payments={fPayments} expenses={fExpenses} isLandlord={isLandlord} />}
 
         {mod && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px' }}>
-              <h2 style={{ margin: 0 }}>{mod.title}</h2>
-              <button type="button" onClick={() => { setFormValues({}); setEditingId(null); setShowForm(!showForm) }} style={{ padding: '8px 14px', borderRadius: '7px', border: 'none', backgroundColor: '#16a34a', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>+ Add Entry</button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <div>
+                <h2 style={{ margin: 0 }}>{mod.slug === 'tenants' ? 'Leases & Occupancy Agreements' : mod.title}</h2>
+                {!canCreateOrEdit && <div style={{ fontSize: '0.78rem', color: '#64748b' }}>View-Only Mode (Caretaker Role)</div>}
+              </div>
+              {canCreateOrEdit && (
+                <button type="button" onClick={() => { setFormValues({}); setEditingId(null); setShowForm(!showForm) }} style={{ padding: '8px 14px', borderRadius: '7px', border: 'none', backgroundColor: '#16a34a', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>+ Add Entry</button>
+              )}
             </div>
             {feedback && <div style={{ padding: '10px', backgroundColor: '#dcfce7', color: '#166534', borderRadius: '7px', marginBottom: '12px' }}>{feedback}</div>}
-            {showForm && (
+            {showForm && canCreateOrEdit && (
               <form onSubmit={handleSave} style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '10px', border: '1px solid #cbd5e1', marginBottom: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
                 {mod.fields.map((f) => (
                   <div key={f.name}>
@@ -159,16 +192,23 @@ export default function NungiBuildITPortal() {
                         {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                       </select>
                     ) : f.type === 'relation' ? (
-                      <select required={f.required} value={formValues[f.name] ?? ''} onChange={(e) => setFormValues({ ...formValues, [f.name]: e.target.value })} style={{ width: '100%', padding: '7px' }}>
+                      <select required={f.required} value={typeof formValues[f.name] === 'object' ? formValues[f.name]?.id : (formValues[f.name] ?? '')} onChange={(e) => setFormValues({ ...formValues, [f.name]: e.target.value })} style={{ width: '100%', padding: '7px' }}>
                         <option value="">-- Select --</option>
                         {(f.relationTo === 'properties' ? allData.properties : f.relationTo === 'units' ? allData.units : allData.tenants).map((r: any) => <option key={r.id} value={r.id}>{r[f.relationLabelKey || 'id']}</option>)}
                       </select>
                     ) : (
-                      <input type={f.type} required={f.required} value={formValues[f.name] ?? ''} onChange={(e) => setFormValues({ ...formValues, [f.name]: e.target.value })} style={{ width: '100%', padding: '7px' }} />
+                      <input type={f.type} required={f.required} value={f.type === 'date' && formValues[f.name] ? String(formValues[f.name]).slice(0, 10) : (formValues[f.name] ?? '')} onChange={(e) => setFormValues({ ...formValues, [f.name]: e.target.value })} style={{ width: '100%', padding: '7px' }} />
                     )}
                   </div>
                 ))}
-                <button type="submit" style={{ padding: '9px', borderRadius: '7px', border: 'none', backgroundColor: '#0f172a', color: '#fbbf24', fontWeight: 700, cursor: 'pointer' }}>Save</button>
+                <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '8px', marginTop: '6px' }}>
+                  <button type="submit" style={{ padding: '9px 16px', borderRadius: '7px', border: 'none', backgroundColor: '#0f172a', color: '#fbbf24', fontWeight: 700, cursor: 'pointer' }}>Save</button>
+                  {editingId && canDelete && (
+                    <button type="button" onClick={() => handleDelete(editingId)} style={{ padding: '9px 14px', borderRadius: '7px', border: '1px solid #dc2626', backgroundColor: '#fef2f2', color: '#dc2626', fontWeight: 700, cursor: 'pointer' }}>
+                      Delete {mod.slug === 'tenants' ? 'Tenant & Lease' : 'Record'}
+                    </button>
+                  )}
+                </div>
               </form>
             )}
             <div style={{ backgroundColor: '#fff', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
@@ -183,7 +223,8 @@ export default function NungiBuildITPortal() {
                     })}
                   </div>
                   <div style={{ display: 'flex', gap: '6px' }}>
-                    <button type="button" onClick={() => { setFormValues(doc); setEditingId(doc.id); setShowForm(true) }} style={{ padding: '4px 9px', borderRadius: '6px', border: '1px solid #2563eb', color: '#1d4ed8', cursor: 'pointer' }}>Edit</button>
+                    {canCreateOrEdit && <button type="button" onClick={() => { setFormValues(doc); setEditingId(doc.id); setShowForm(true) }} style={{ padding: '4px 9px', borderRadius: '6px', border: '1px solid #2563eb', color: '#1d4ed8', cursor: 'pointer' }}>Edit</button>}
+                    {canDelete && <button type="button" onClick={() => handleDelete(doc.id)} style={{ padding: '4px 9px', borderRadius: '6px', border: '1px solid #dc2626', color: '#dc2626', cursor: 'pointer' }}>Delete</button>}
                     {mod.slug === 'rent-payments' && <button type="button" onClick={() => downloadPDF(doc)} style={{ padding: '4px 9px', borderRadius: '6px', border: '1px solid #16a34a', color: '#15803d', cursor: 'pointer' }}>PDF</button>}
                   </div>
                 </div>
