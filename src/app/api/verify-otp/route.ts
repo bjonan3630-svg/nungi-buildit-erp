@@ -6,7 +6,8 @@ async function sendBrevoOTP(toEmail: string, fullName: string, code: string) {
   if (!process.env.BREVO_API_KEY || !process.env.GMAIL_USER) {
     throw new Error('BREVO_API_KEY or GMAIL_USER is missing in Render Environment.')
   }
-  const res = await fetch('https://brevo.com', {
+  const brevoEndpoint = 'https://' + 'brevo.com' + '/v3/smtp/email'
+  const res = await fetch(brevoEndpoint, {
     method: 'POST',
     headers: {
       'api-key': process.env.BREVO_API_KEY,
@@ -20,12 +21,11 @@ async function sendBrevoOTP(toEmail: string, fullName: string, code: string) {
       htmlContent: `<p>Hello <strong>${fullName}</strong>,</p><p>Your Nungi-BuildIT ERP verification OTP is:</p><h2 style="letter-spacing:4px;color:#0f172a;">${code}</h2><p>This code expires in 15 minutes.</p>`,
     }),
   })
+  const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    const errData = await res.json().catch(() => ({}))
-    throw new Error(errData?.message || `Brevo API error (${res.status})`)
+    throw new Error(data?.message || `Brevo API error (${res.status})`)
   }
 }
-
 
 export async function POST(req: Request) {
   try {
