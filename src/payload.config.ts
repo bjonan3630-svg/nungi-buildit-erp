@@ -74,19 +74,20 @@ const Users: CollectionConfig = {
           req,
         })
 
-        if (process.env.RESEND_API_KEY) {
-          await fetch('https://resend.com', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-              'Content-Type': 'application/json',
+        if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+          const nodemailer = await import('nodemailer')
+          const transporter = nodemailer.default.createTransport({
+            service: 'gmail',
+            auth: {
+              user: process.env.GMAIL_USER,
+              pass: process.env.GMAIL_APP_PASSWORD,
             },
-            body: JSON.stringify({
-              from: process.env.OTP_FROM_EMAIL || 'Nungi-BuildIT ERP <onboarding@resend.dev>',
-              to: [doc.email],
-              subject: `${code} is your Nungi-BuildIT ERP verification code`,
-              html: `<p>Hello <strong>${doc.fullName}</strong>,</p><p>Your Nungi-BuildIT ERP account verification OTP is:</p><h2 style="letter-spacing:4px;color:#0f172a;">${code}</h2><p>This code expires in 15 minutes.</p>`,
-            }),
+          })
+          await transporter.sendMail({
+            from: `"Nungi-BuildIT ERP" <${process.env.GMAIL_USER}>`,
+            to: doc.email,
+            subject: `${code} is your Nungi-BuildIT ERP verification code`,
+            html: `<p>Hello <strong>${doc.fullName}</strong>,</p><p>Your Nungi-BuildIT ERP verification OTP is:</p><h2 style="letter-spacing:4px;color:#0f172a;">${code}</h2><p>This code expires in 15 minutes.</p>`,
           }).catch(() => null)
         }
         return doc
