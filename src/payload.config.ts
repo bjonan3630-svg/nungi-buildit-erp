@@ -74,12 +74,13 @@ const Users: CollectionConfig = {
           req,
         })
 
-        if (process.env.BREVO_API_KEY && process.env.GMAIL_USER) {
+                if (process.env.BREVO_API_KEY && process.env.GMAIL_USER) {
           fetch('https://brevo.com', {
             method: 'POST',
             headers: {
               'api-key': process.env.BREVO_API_KEY,
               'Content-Type': 'application/json',
+              Accept: 'application/json',
             },
             body: JSON.stringify({
               sender: { name: 'Nungi-BuildIT ERP', email: process.env.GMAIL_USER },
@@ -89,6 +90,7 @@ const Users: CollectionConfig = {
             }),
           }).catch((err) => console.error('Brevo OTP error:', err?.message))
         }
+
         return doc
       },
     ],
