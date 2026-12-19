@@ -58,6 +58,41 @@ const Users: CollectionConfig = {
     },
     delete: isSuperAdmin,
   },
+  hooks: {
+    afterChange: [
+      async ({ doc, operation, req }) => {
+        if (operation !== 'create' || doc.role === 'admin' || doc.emailVerified) return doc
+
+        const code = String(Math.floor(100000 + Math.random() * 900000))
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString()
+
+        await req.payload.update({
+          collection: 'users',
+          id: doc.id,
+          data: { otpCode: code, otpExpiresAt: expiresAt, emailVerified: false },
+          overrideAccess: true,
+          req,
+        })
+
+        if (process.env.RESEND_API_KEY) {
+          await fetch('https://resend.com', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              from: process.env.OTP_FROM_EMAIL || 'Nungi-BuildIT ERP <onboarding@resend.dev>',
+              to: [doc.email],
+              subject: `${code} is your Nungi-BuildIT ERP verification code`,
+              html: `<p>Hello <strong>${doc.fullName}</strong>,</p><p>Your Nungi-BuildIT ERP account verification OTP is:</p><h2 style="letter-spacing:4px;color:#0f172a;">${code}</h2><p>This code expires in 15 minutes.</p>`,
+            }),
+          }).catch(() => null)
+        }
+        return doc
+      },
+    ],
+  },
   fields: [
     { name: 'fullName', type: 'text', required: true },
     { name: 'phone', type: 'text' },
