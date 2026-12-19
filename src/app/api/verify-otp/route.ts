@@ -2,22 +2,27 @@ import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
-async function sendGmailOTP(toEmail: string, fullName: string, code: string) {
-  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) return
-  const nodemailer = await import('nodemailer')
-  const transporter = nodemailer.default.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.GMAIL_USER,
-      pass: process.env.GMAIL_APP_PASSWORD,
+async function sendBrevoOTP(toEmail: string, fullName: string, code: string) {
+  if (!process.env.BREVO_API_KEY || !process.env.GMAIL_USER) {
+    throw new Error('BREVO_API_KEY or GMAIL_USER is missing in Render Environment.')
+  }
+  const res = await fetch('https://brevo.com', {
+    method: 'POST',
+    headers: {
+      'api-key': process.env.BREVO_API_KEY,
+      'Content-Type': 'application/json',
     },
+    body: JSON.stringify({
+      sender: { name: 'Nungi-BuildIT ERP', email: process.env.GMAIL_USER },
+      to: [{ email: toEmail, name: fullName }],
+      subject: `${code} is your Nungi-BuildIT ERP verification code`,
+      htmlContent: `<p>Hello <strong>${fullName}</strong>,</p><p>Your Nungi-BuildIT ERP verification OTP is:</p><h2 style="letter-spacing:4px;color:#0f172a;">${code}</h2><p>This code expires in 15 minutes.</p>`,
+    }),
   })
-  await transporter.sendMail({
-    from: `"Nungi-BuildIT ERP" <${process.env.GMAIL_USER}>`,
-    to: toEmail,
-    subject: `${code} is your Nungi-BuildIT ERP verification code`,
-    html: `<p>Hello <strong>${fullName}</strong>,</p><p>Your Nungi-BuildIT ERP verification OTP is:</p><h2 style="letter-spacing:4px;color:#0f172a;">${code}</h2><p>This code expires in 15 minutes.</p>`,
-  })
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}))
+    throw new Error(errData?.message || `Brevo API error (${res.status})`)
+  }
 }
 
 export async function POST(req: Request) {
@@ -44,7 +49,7 @@ export async function POST(req: Request) {
         overrideAccess: true,
       })
 
-      await sendGmailOTP(userDoc.email, userDoc.fullName, newCode)
+      await sendBrevoOTP(userDoc.email, userDoc.fullName, newCode)
       return NextResponse.json({ ok: true, message: `A new 6-digit OTP was sent to ${userDoc.email}.` })
     }
 
