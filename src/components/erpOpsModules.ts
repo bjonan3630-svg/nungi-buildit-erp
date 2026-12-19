@@ -48,7 +48,7 @@ export const OPS_MODULES: ModuleDef[] = [
       },
     ],
   },
-  {
+    {
     slug: 'properties',
     title: 'Properties & Arcades',
     shortLabel: 'Properties',
@@ -56,13 +56,14 @@ export const OPS_MODULES: ModuleDef[] = [
     statusField: 'propertyType',
     summaryCols: [
       { key: 'propertyName', label: 'Building Name' },
-      { key: 'owner', label: 'Owner', relationKey: 'fullName', isOwnerFallback: true },
+      { key: 'propertyOwnerName', label: 'Owner' },
       { key: 'propertyType', label: 'Category' },
       { key: 'location', label: 'Location' },
       { key: 'caretakerName', label: 'Caretaker' },
     ],
     fields: [
-      { name: 'propertyName', label: 'Building Name', type: 'text', required: true, placeholder: 'e.g., Kagmuh Plaza' },
+      { name: 'propertyName', label: 'Building Name', type: 'text', required: true, placeholder: 'e.g., Upper House Kiwatule' },
+      { name: 'propertyOwnerName', label: 'Owner Name', type: 'text', required: true, placeholder: 'e.g., Kagmuh Investments Ltd' },
       {
         name: 'propertyType',
         label: 'Category',
@@ -70,14 +71,14 @@ export const OPS_MODULES: ModuleDef[] = [
         required: true,
         options: [
           { label: 'Commercial Arcade', value: 'arcade' },
-          { label: 'Apartments', value: 'apartments' },
+          { label: 'Apartments / Standalone', value: 'apartments' },
           { label: 'Mixed-Use', value: 'mixed' },
           { label: 'Warehouses', value: 'warehouses' },
         ],
       },
       { name: 'location', label: 'Location', type: 'text', required: true, placeholder: 'e.g., Kiwatule, Kampala' },
       { name: 'caretakerName', label: 'Caretaker Name', type: 'text', placeholder: 'e.g., Eva Banturaki' },
-      { name: 'caretakerPhone', label: 'Caretaker Phone', type: 'text', placeholder: 'e.g., 256701234567' },
+      { name: 'caretakerPhone', label: 'Caretaker Phone', type: 'text', placeholder: 'e.g., 256772426839' },
     ],
   },
   {
