@@ -8,6 +8,7 @@ import { SuperAdminConsole } from '../components/SuperAdminConsole'
 import { ExecutiveDashboard } from '../components/ExecutiveDashboard'
 import { TenantsLedgerTab } from '../components/TenantsLedgerTab'
 import { UgandaTaxTab } from '../components/TaxRevenueTab'
+import { UnitsManagerTab } from '../components/UnitsManagerTab'
 
 export default function NungiBuildITPortal() {
   const [user, setUser] = useState<any>(null)
@@ -180,6 +181,7 @@ export default function NungiBuildITPortal() {
         {activeTab === 'dashboard' && <ExecutiveDashboard allData={allData} filteredUnits={fUnits} filteredPayments={fPayments} filteredUtilities={fUtilities} filteredExpenses={fExpenses} filteredTenants={fLeases} filteredWorkOrders={fWorkOrders} unitToPropertyMap={unitToProp} onNavigate={(t: string) => setActiveTab(t === 'tenants' ? 'tenants-ledger' : t)} />}
         {activeTab === 'tenants-ledger' && <TenantsLedgerTab leases={fLeases} payments={fPayments} units={fUnits} />}
         {activeTab === 'ura-tax' && <UgandaTaxTab payments={fPayments} expenses={fExpenses} isLandlord={isLandlord} />}
+        {activeTab === 'units' && <UnitsManagerTab units={fUnits} properties={allData.properties} canEdit={isLandlord} canDelete={isLandlord} onRefresh={refreshPortfolio} />}
 
         {mod && (
           <div>
