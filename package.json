@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "nodemailer": "^6.9.16",
     "@payloadcms/db-postgres": "^3.28.0",
     "@payloadcms/next": "^3.28.0",
     "@payloadcms/richtext-lexical": "^3.28.0",
