@@ -73,6 +73,15 @@ export default function NungiBuildITPortal() {
     )
   }
   if (user.role === 'admin') return <SuperAdminConsole user={user} onLogout={handleLogout} />
+  if (user.role !== 'admin' && !user.emailVerified) {
+  return (
+    <OtpVerificationPrompt
+      user={user}
+      onVerified={() => setUser({ ...user, emailVerified: true })}
+      onLogout={handleLogout}
+    />
+  )
+}
 
   const isLandlord = user.role === 'landlord'
   const getId = (v: any) => (v && typeof v === 'object' ? String(v.id) : v ? String(v) : '')
