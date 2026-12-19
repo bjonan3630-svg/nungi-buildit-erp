@@ -70,6 +70,7 @@ const Users: CollectionConfig = {
       options: [
         { label: 'Platform Super Admin', value: 'admin' },
         { label: 'Landlord / Property Owner', value: 'landlord' },
+        { label: 'Property Manager', value: 'property_manager' },
         { label: 'Arcade Manager / Property Caretaker', value: 'manager' },
       ],
     },
