@@ -6,15 +6,17 @@ export const OPS_MODULES: ModuleDef[] = [
     title: 'Shops & Apartment Units',
     shortLabel: 'Units & Shops',
     icon: '🏬',
+    statusField: 'occupancyStatus',
     summaryCols: [
       { key: 'unitCode', label: 'Unit #' },
       { key: 'property', label: 'Building', relationKey: 'propertyName' },
       { key: 'unitType', label: 'Type' },
-      { key: 'monthlyRentUGX', label: 'Rent (UGX)', isUGX: true },
+      { key: 'monthlyRentUGX', label: 'Monthly Rent', isUGX: true },
+      { key: 'yakaMeterNumber', label: 'Yaka #' },
       { key: 'occupancyStatus', label: 'Status' },
     ],
     fields: [
-      { name: 'unitCode', label: 'Unit #', type: 'text', required: true },
+      { name: 'unitCode', label: 'Unit #', type: 'text', required: true, placeholder: 'e.g., Shop B-04 or Apt 2A' },
       { name: 'property', label: 'Building', type: 'relation', relationTo: 'properties', relationLabelKey: 'propertyName', required: true },
       {
         name: 'unitType',
@@ -23,14 +25,17 @@ export const OPS_MODULES: ModuleDef[] = [
         required: true,
         options: [
           { label: 'Arcade Shop', value: 'arcade_shop' },
-          { label: 'Store', value: 'store' },
-          { label: '1BR Apt', value: '1br_apt' },
-          { label: '2BR Apt', value: '2br_apt' },
+          { label: 'Standalone', value: 'standalone' },
+          { label: 'Store / Warehouse', value: 'store' },
+          { label: '1-Bedroom Apt', value: '1br_apt' },
+          { label: '2-Bedroom Apt', value: '2br_apt' },
+          { label: '3-Bedroom Apt', value: '3br_apt' },
           { label: 'Studio', value: 'studio' },
+          { label: 'Office Suite', value: 'office' },
         ],
       },
-      { name: 'monthlyRentUGX', label: 'Monthly Rent (UGX)', type: 'number', required: true },
-      { name: 'yakaMeterNumber', label: 'Yaka #', type: 'text' },
+      { name: 'monthlyRentUGX', label: 'Monthly Rent (UGX)', type: 'number', required: true, placeholder: 'e.g., 1,500,000' },
+      { name: 'yakaMeterNumber', label: 'Yaka #', type: 'text', placeholder: 'e.g., 0421-8890-123' },
       {
         name: 'occupancyStatus',
         label: 'Status',
@@ -48,28 +53,31 @@ export const OPS_MODULES: ModuleDef[] = [
     title: 'Properties & Arcades',
     shortLabel: 'Properties',
     icon: '🏢',
+    statusField: 'propertyType',
     summaryCols: [
-      { key: 'propertyName', label: 'Building' },
+      { key: 'propertyName', label: 'Building Name' },
+      { key: 'owner', label: 'Owner', relationKey: 'fullName', isOwnerFallback: true },
       { key: 'propertyType', label: 'Category' },
       { key: 'location', label: 'Location' },
       { key: 'caretakerName', label: 'Caretaker' },
     ],
     fields: [
-      { name: 'propertyName', label: 'Building Name', type: 'text', required: true },
+      { name: 'propertyName', label: 'Building Name', type: 'text', required: true, placeholder: 'e.g., Kagmuh Plaza' },
       {
         name: 'propertyType',
         label: 'Category',
         type: 'select',
         required: true,
         options: [
-          { label: 'Arcade', value: 'arcade' },
+          { label: 'Commercial Arcade', value: 'arcade' },
           { label: 'Apartments', value: 'apartments' },
           { label: 'Mixed-Use', value: 'mixed' },
+          { label: 'Warehouses', value: 'warehouses' },
         ],
       },
-      { name: 'location', label: 'Location', type: 'text', required: true },
-      { name: 'caretakerName', label: 'Caretaker', type: 'text' },
-      { name: 'caretakerPhone', label: 'Caretaker Phone', type: 'text' },
+      { name: 'location', label: 'Location', type: 'text', required: true, placeholder: 'e.g., Kiwatule, Kampala' },
+      { name: 'caretakerName', label: 'Caretaker Name', type: 'text', placeholder: 'e.g., Eva Banturaki' },
+      { name: 'caretakerPhone', label: 'Caretaker Phone', type: 'text', placeholder: 'e.g., 256701234567' },
     ],
   },
   {
@@ -77,6 +85,7 @@ export const OPS_MODULES: ModuleDef[] = [
     title: 'Work Orders & Repairs',
     shortLabel: 'Work Orders',
     icon: '🔧',
+    statusField: 'status',
     summaryCols: [
       { key: 'ticketNumber', label: 'Ticket #' },
       { key: 'property', label: 'Property', relationKey: 'propertyName' },
@@ -88,7 +97,7 @@ export const OPS_MODULES: ModuleDef[] = [
     ],
     fields: [
       { name: 'ticketNumber', label: 'Ticket #', type: 'text', readOnlyOnCreate: true, placeholder: 'Auto: NBI-WO-2026-001' },
-      { name: 'reportedDate', label: 'Date', type: 'date', required: true },
+      { name: 'reportedDate', label: 'Date Reported', type: 'date', required: true },
       { name: 'property', label: 'Property', type: 'relation', relationTo: 'properties', relationLabelKey: 'propertyName', required: true },
       { name: 'unit', label: 'Unit', type: 'relation', relationTo: 'units', relationLabelKey: 'unitCode' },
       {
@@ -102,10 +111,10 @@ export const OPS_MODULES: ModuleDef[] = [
           { label: 'Normal', value: 'normal' },
         ],
       },
-      { name: 'issueDescription', label: 'Issue', type: 'text', required: true },
-      { name: 'assignedTechnician', label: 'Technician', type: 'text' },
-      { name: 'technicianPhone', label: 'Tech Phone', type: 'text' },
-      { name: 'actualCostUGX', label: 'Actual Cost (UGX)', type: 'number' },
+      { name: 'issueDescription', label: 'Issue Description', type: 'text', required: true, placeholder: 'e.g., Leaking kitchen pipe' },
+      { name: 'assignedTechnician', label: 'Technician', type: 'text', placeholder: 'e.g., Moses Plumber' },
+      { name: 'technicianPhone', label: 'Tech Phone', type: 'text', placeholder: 'e.g., 256782123456' },
+      { name: 'actualCostUGX', label: 'Actual Cost (UGX)', type: 'number', placeholder: 'e.g., 120,000' },
       {
         name: 'status',
         label: 'Status',
@@ -124,6 +133,7 @@ export const OPS_MODULES: ModuleDef[] = [
     title: 'Yaka & NWSC Utilities',
     shortLabel: 'Utilities',
     icon: '⚡',
+    statusField: 'utilityType',
     summaryCols: [
       { key: 'billingMonth', label: 'Month' },
       { key: 'unit', label: 'Unit', relationKey: 'unitCode' },
@@ -132,8 +142,8 @@ export const OPS_MODULES: ModuleDef[] = [
       { key: 'utilityArrearsUGX', label: 'Arrears (UGX)', isUGX: true },
     ],
     fields: [
-      { name: 'billingDate', label: 'Date', type: 'date', required: true },
-      { name: 'billingMonth', label: 'Month', type: 'text', required: true },
+      { name: 'billingDate', label: 'Billing Date', type: 'date', required: true },
+      { name: 'billingMonth', label: 'Month', type: 'text', required: true, placeholder: 'e.g., December 2026' },
       { name: 'unit', label: 'Unit', type: 'relation', relationTo: 'units', relationLabelKey: 'unitCode', required: true },
       {
         name: 'utilityType',
@@ -141,13 +151,13 @@ export const OPS_MODULES: ModuleDef[] = [
         type: 'select',
         required: true,
         options: [
-          { label: 'Yaka', value: 'yaka' },
+          { label: 'Yaka (UEDCL)', value: 'yaka' },
           { label: 'NWSC Water', value: 'nwsc' },
           { label: 'Security & Garbage', value: 'security_garbage' },
         ],
       },
-      { name: 'amountBilledUGX', label: 'Billed (UGX)', type: 'number', required: true },
-      { name: 'amountPaidUGX', label: 'Paid (UGX)', type: 'number', required: true },
+      { name: 'amountBilledUGX', label: 'Billed (UGX)', type: 'number', required: true, placeholder: 'e.g., 250,000' },
+      { name: 'amountPaidUGX', label: 'Paid (UGX)', type: 'number', required: true, placeholder: 'e.g., 250,000' },
     ],
   },
   {
@@ -155,6 +165,7 @@ export const OPS_MODULES: ModuleDef[] = [
     title: 'Building & Caretaker Expenses',
     shortLabel: 'Expenses',
     icon: '🛠️',
+    statusField: 'category',
     summaryCols: [
       { key: 'expenseDate', label: 'Date' },
       { key: 'property', label: 'Building', relationKey: 'propertyName' },
@@ -163,7 +174,7 @@ export const OPS_MODULES: ModuleDef[] = [
       { key: 'amountUGX', label: 'Amount (UGX)', isUGX: true },
     ],
     fields: [
-      { name: 'expenseDate', label: 'Date', type: 'date', required: true },
+      { name: 'expenseDate', label: 'Expense Date', type: 'date', required: true },
       { name: 'property', label: 'Building', type: 'relation', relationTo: 'properties', relationLabelKey: 'propertyName', required: true },
       {
         name: 'category',
@@ -177,9 +188,9 @@ export const OPS_MODULES: ModuleDef[] = [
           { label: 'Caretaker Admin', value: 'caretaker_admin' },
         ],
       },
-      { name: 'description', label: 'Description', type: 'text', required: true },
-      { name: 'paidTo', label: 'Paid To', type: 'text', required: true },
-      { name: 'amountUGX', label: 'Amount (UGX)', type: 'number', required: true },
+      { name: 'description', label: 'Description', type: 'text', required: true, placeholder: 'e.g., Compound slashing & guard wages' },
+      { name: 'paidTo', label: 'Paid To', type: 'text', required: true, placeholder: 'e.g., KK Security Ltd' },
+      { name: 'amountUGX', label: 'Amount (UGX)', type: 'number', required: true, placeholder: 'e.g., 450,000' },
     ],
   },
 ]
