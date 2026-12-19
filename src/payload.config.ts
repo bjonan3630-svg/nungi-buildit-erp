@@ -153,6 +153,7 @@ const Units: CollectionConfig = {
       defaultValue: 'arcade_shop',
       options: [
         { label: 'Arcade Shop', value: 'arcade_shop' },
+        { label: 'Standalone House / Building', value: 'standalone' },
         { label: 'Store', value: 'store' },
         { label: '1-Bedroom Apartment', value: '1br_apt' },
         { label: '2-Bedroom Apartment', value: '2br_apt' },
