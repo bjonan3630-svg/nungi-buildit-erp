@@ -2,6 +2,24 @@ import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
+async function sendGmailOTP(toEmail: string, fullName: string, code: string) {
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) return
+  const nodemailer = await import('nodemailer')
+  const transporter = nodemailer.default.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.GMAIL_USER,
+      pass: process.env.GMAIL_APP_PASSWORD,
+    },
+  })
+  await transporter.sendMail({
+    from: `"Nungi-BuildIT ERP" <${process.env.GMAIL_USER}>`,
+    to: toEmail,
+    subject: `${code} is your Nungi-BuildIT ERP verification code`,
+    html: `<p>Hello <strong>${fullName}</strong>,</p><p>Your Nungi-BuildIT ERP verification OTP is:</p><h2 style="letter-spacing:4px;color:#0f172a;">${code}</h2><p>This code expires in 15 minutes.</p>`,
+  })
+}
+
 export async function POST(req: Request) {
   try {
     const payload = await getPayload({ config })
@@ -26,21 +44,7 @@ export async function POST(req: Request) {
         overrideAccess: true,
       })
 
-      if (process.env.RESEND_API_KEY) {
-        await fetch('https://resend.com', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from: process.env.OTP_FROM_EMAIL || 'Nungi-BuildIT ERP <onboarding@resend.dev>',
-            to: [userDoc.email],
-            subject: `${newCode} is your new Nungi-BuildIT ERP verification code`,
-            html: `<p>Hello <strong>${userDoc.fullName}</strong>,</p><p>Your new verification OTP is:</p><h2 style="letter-spacing:4px;">${newCode}</h2><p>Expires in 15 minutes.</p>`,
-          }),
-        })
-      }
+      await sendGmailOTP(userDoc.email, userDoc.fullName, newCode)
       return NextResponse.json({ ok: true, message: `A new 6-digit OTP was sent to ${userDoc.email}.` })
     }
 
