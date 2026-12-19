@@ -1,5 +1,6 @@
 'use client'
 
+import { OtpVerificationPrompt } from '../components/OtpVerificationPrompt'
 import React, { useEffect, useState } from 'react'
 import { jsPDF } from 'jspdf'
 import { ROLE_LABELS } from '../components/erpTypes'
