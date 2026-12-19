@@ -44,7 +44,7 @@ export const VALUE_LABELS: Record<string, string> = {
   studio: 'Studio',
   office: 'Office Suite',
   arcade: 'Commercial Arcade',
-  apartments: 'Apartments',
+  apartments: 'Apartments / Standalone',
   mixed: 'Mixed-Use',
   warehouses: 'Warehouses',
   active: 'Occupant',
