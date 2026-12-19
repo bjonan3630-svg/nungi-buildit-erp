@@ -11,6 +11,7 @@ async function sendBrevoOTP(toEmail: string, fullName: string, code: string) {
     headers: {
       'api-key': process.env.BREVO_API_KEY,
       'Content-Type': 'application/json',
+      Accept: 'application/json',
     },
     body: JSON.stringify({
       sender: { name: 'Nungi-BuildIT ERP', email: process.env.GMAIL_USER },
@@ -24,6 +25,7 @@ async function sendBrevoOTP(toEmail: string, fullName: string, code: string) {
     throw new Error(errData?.message || `Brevo API error (${res.status})`)
   }
 }
+
 
 export async function POST(req: Request) {
   try {
