@@ -123,6 +123,9 @@ const Users: CollectionConfig = {
         { label: 'Suspended / Expired', value: 'suspended' },
       ],
     },
+    { name: 'emailVerified', type: 'checkbox', defaultValue: false },
+    { name: 'otpCode', type: 'text', admin: { condition: () => false } },
+    { name: 'otpExpiresAt', type: 'date', admin: { condition: () => false } },
   ],
 }
 
