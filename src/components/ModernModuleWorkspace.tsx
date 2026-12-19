@@ -176,7 +176,7 @@ export function ModernModuleWorkspace({
       } else {
         alert(data?.errors?.[0]?.message || `Could not save (Error ${res.status}).`)
       }
-      }
+      
     } finally {
       setSaving(false)
     }
