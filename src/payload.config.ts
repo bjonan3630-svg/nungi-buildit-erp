@@ -78,6 +78,8 @@ const Users: CollectionConfig = {
           const nodemailer = await import('nodemailer')
           const transporter = nodemailer.default.createTransport({
             service: 'gmail',
+            connectionTimeout: 6000,
+            greetingTimeout: 6000,
             auth: {
               user: process.env.GMAIL_USER,
               pass: process.env.GMAIL_APP_PASSWORD,
