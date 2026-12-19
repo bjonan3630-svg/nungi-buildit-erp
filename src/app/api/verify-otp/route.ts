@@ -37,7 +37,6 @@ export async function POST(req: Request) {
       collection: 'users',
       id: Number(userId),
       overrideAccess: true,
-      showHiddenFields: true,
     })
     if (!userDoc) return NextResponse.json({ error: 'Account not found' }, { status: 404 })
 
@@ -56,12 +55,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, message: `A new 6-digit OTP was sent to ${userDoc.email}.` })
     }
 
-    if (!code || String(code).trim() !== String(userDoc.otpCode || '').trim()) {
-      return NextResponse.json({ error: 'Invalid OTP code. Please check your email and try again.' }, { status: 400 })
+    const storedCode = String(userDoc.otpCode || '').trim()
+    if (!storedCode) {
+      return NextResponse.json(
+        { error: 'No active OTP found on your account. Tap "Resend OTP Code" to get a fresh code.' },
+        { status: 400 },
+      )
+    }
+
+    if (String(code || '').trim() !== storedCode) {
+      return NextResponse.json({ error: 'Invalid OTP code. Please enter the latest 6-digit code from your email.' }, { status: 400 })
     }
 
     if (userDoc.otpExpiresAt && new Date(userDoc.otpExpiresAt).getTime() < Date.now()) {
-      return NextResponse.json({ error: 'OTP has expired. Click "Resend OTP" for a fresh code.' }, { status: 400 })
+      return NextResponse.json({ error: 'OTP has expired. Tap "Resend OTP Code" for a fresh code.' }, { status: 400 })
     }
 
     await payload.update({
