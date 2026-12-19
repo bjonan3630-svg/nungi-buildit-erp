@@ -162,16 +162,20 @@ export function ModernModuleWorkspace({
         else if (f.type === 'relation') body[f.name] = Number(v)
         else body[f.name] = v
       }
-      const res = await fetch(editingId ? `/api/${mod.slug}/${editingId}` : `/api/${mod.slug}`, {
+        const res = await fetch(editingId ? `/api/${mod.slug}/${editingId}` : `/api/${mod.slug}`, {
         method: editingId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(body),
       })
+      const data = await res.json().catch(() => ({}))
       if (res.ok) {
         setBanner(editingId ? 'Updated successfully.' : 'Saved successfully.')
         setDrawerOpen(false)
         onRefresh()
+      } else {
+        alert(data?.errors?.[0]?.message || `Could not save (Error ${res.status}).`)
+      }
       }
     } finally {
       setSaving(false)
