@@ -74,23 +74,20 @@ const Users: CollectionConfig = {
           req,
         })
 
-        if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
-          const nodemailer = await import('nodemailer')
-          const transporter = nodemailer.default.createTransport({
-            service: 'gmail',
-            connectionTimeout: 6000,
-            greetingTimeout: 6000,
-            auth: {
-              user: process.env.GMAIL_USER,
-              pass: process.env.GMAIL_APP_PASSWORD,
+        if (process.env.BREVO_API_KEY && process.env.GMAIL_USER) {
+          fetch('https://brevo.com', {
+            method: 'POST',
+            headers: {
+              'api-key': process.env.BREVO_API_KEY,
+              'Content-Type': 'application/json',
             },
-          })
-          await transporter.sendMail({
-            from: `"Nungi-BuildIT ERP" <${process.env.GMAIL_USER}>`,
-            to: doc.email,
-            subject: `${code} is your Nungi-BuildIT ERP verification code`,
-            html: `<p>Hello <strong>${doc.fullName}</strong>,</p><p>Your Nungi-BuildIT ERP verification OTP is:</p><h2 style="letter-spacing:4px;color:#0f172a;">${code}</h2><p>This code expires in 15 minutes.</p>`,
-          }).catch(() => null)
+            body: JSON.stringify({
+              sender: { name: 'Nungi-BuildIT ERP', email: process.env.GMAIL_USER },
+              to: [{ email: doc.email, name: doc.fullName }],
+              subject: `${code} is your Nungi-BuildIT ERP verification code`,
+              htmlContent: `<p>Hello <strong>${doc.fullName}</strong>,</p><p>Your Nungi-BuildIT ERP verification OTP is:</p><h2 style="letter-spacing:4px;color:#0f172a;">${code}</h2><p>This code expires in 15 minutes.</p>`,
+            }),
+          }).catch((err) => console.error('Brevo OTP error:', err?.message))
         }
         return doc
       },
