@@ -6,7 +6,7 @@ async function sendBrevoOTP(toEmail: string, fullName: string, code: string) {
   if (!process.env.BREVO_API_KEY || !process.env.GMAIL_USER) {
     throw new Error('BREVO_API_KEY or GMAIL_USER is missing in Render Environment.')
   }
-  const brevoEndpoint = 'https://' + 'brevo.com' + '/v3/smtp/email'
+  const brevoEndpoint = 'https://' + 'api.' + 'brevo.com' + '/v3/smtp/email'
   const res = await fetch(brevoEndpoint, {
     method: 'POST',
     headers: {
