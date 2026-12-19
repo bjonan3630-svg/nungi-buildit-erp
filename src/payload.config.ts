@@ -108,6 +108,7 @@ const Properties: CollectionConfig = {
   },
   fields: [
     { name: 'propertyName', type: 'text', required: true },
+    { name: 'propertyOwnerName', type: 'text' },
     {
       name: 'propertyType',
       type: 'select',
