@@ -37,6 +37,7 @@ export async function POST(req: Request) {
       collection: 'users',
       id: Number(userId),
       overrideAccess: true,
+      showHiddenFields: true,
     })
     if (!userDoc) return NextResponse.json({ error: 'Account not found' }, { status: 404 })
 
