@@ -74,8 +74,9 @@ const Users: CollectionConfig = {
           req,
         })
 
-                if (process.env.BREVO_API_KEY && process.env.GMAIL_USER) {
-          fetch('https://brevo.com', {
+          if (process.env.BREVO_API_KEY && process.env.GMAIL_USER) {
+            const brevoEndpoint = 'https://' + 'api.' + 'brevo.com' + '/v3/smtp/email'
+            fetch('https://brevo.com', {
             method: 'POST',
             headers: {
               'api-key': process.env.BREVO_API_KEY,
