@@ -5,8 +5,8 @@ export const metadata: Metadata = {
   description: 'Nungi BuildIt Construction & Enterprise Resource Planning Portal',
   manifest: '/manifest.json',
   icons: {
-    icon: '/icon',
-    apple: '/icon',
+    icon: '/icon-192.png',
+    apple: '/icon-512.png',
   },
   appleWebApp: {
     capable: true,
