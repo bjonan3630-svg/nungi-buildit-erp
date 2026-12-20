@@ -3,7 +3,7 @@ import React from 'react'
   export const metadata = {
     title: 'Nungi-BuildIT ERP',
     description: 'Estate & Arcade Property Management Command Center',
-    manifest: '/manifest.json',
+    manifest: '/manifest.webmanifest',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
