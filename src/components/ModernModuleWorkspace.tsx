@@ -33,6 +33,7 @@ export function ModernModuleWorkspace({
   user: any
   canEdit: boolean
   canDelete: boolean
+  selectedPropertyId?: string
   onRefresh: () => void
   onDownloadPDF?: (doc: any) => void
 }) {
@@ -44,7 +45,10 @@ export function ModernModuleWorkspace({
   const [formValues, setFormValues] = useState<Record<string, any>>({})
   const [saving, setSaving] = useState(false)
   const [banner, setBanner] = useState('')
-
+  const defaultPeriod = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  const [billPeriod, setBillPeriod] = useState(defaultPeriod)
+  const [billingLoading, setBillingLoading] = useState(false)
+  
   useEffect(() => {
     setStatusFilter('all')
     setLocalSearch('')
@@ -181,6 +185,33 @@ export function ModernModuleWorkspace({
       setSaving(false)
     }
   }
+    async function handleAutoBillMonth() {
+    if (!billPeriod.trim()) return
+    if (!window.confirm(`Generate monthly rent dues for all active occupants for "${billPeriod.trim()}"?`)) return
+    setBillingLoading(true)
+    setBanner('')
+    try {
+      const res = await fetch('/api/generate-monthly-rent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          billingPeriod: billPeriod.trim(),
+          billingDate: new Date().toISOString().slice(0, 10),
+          propertyId: selectedPropertyId || 'all',
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        alert(data?.error || 'Could not generate monthly bills.')
+      } else {
+        setBanner(data.message || 'Monthly rent bills generated.')
+        onRefresh()
+      }
+    } finally {
+      setBillingLoading(false)
+    }
+  }
 
   async function handleDelete(id: string | number) {
     if (!canDelete) return
@@ -209,6 +240,30 @@ export function ModernModuleWorkspace({
           </button>
         )}
       </div>
+           {mod.slug === 'rent-payments' && canEdit && (
+        <div style={{ backgroundColor: '#0f172a', color: '#fff', borderRadius: '12px', padding: '14px 16px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', justifyContent: 'space-between', borderLeft: '4px solid #f59e0b' }}>
+          <div>
+            <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#fbbf24' }}>1-CLICK AUTOMATED MONTHLY BILLING</div>
+            <div style={{ fontSize: '0.82rem', color: '#cbd5e1' }}>Generate unpaid rent invoices for all active occupants (skips already-billed units)</div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              value={billPeriod}
+              onChange={(e) => setBillPeriod(e.target.value)}
+              placeholder="e.g., January 2027"
+              style={{ padding: '8px 11px', borderRadius: '7px', border: '1px solid #334155', backgroundColor: '#1e293b', color: '#fff', fontWeight: 600, fontSize: '0.85rem' }}
+            />
+            <button
+              type="button"
+              disabled={billingLoading}
+              onClick={handleAutoBillMonth}
+              style={{ padding: '9px 15px', borderRadius: '7px', border: 'none', backgroundColor: '#d97706', color: '#fff', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}
+            >
+              {billingLoading ? 'Generating...' : '⚡ Generate Monthly Bills'}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: '12px' }}>
         {kpis.map((k) => (
