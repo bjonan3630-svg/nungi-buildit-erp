@@ -1,16 +1,43 @@
-import React from 'react'
+import type { Metadata, Viewport } from 'next';
+import './globals.css';
 
-  export const metadata = {
-    title: 'Nungi-BuildIT ERP',
-    description: 'Estate & Arcade Property Management Command Center',
-    manifest: '/manifest.webmanifest',
-}
+export const metadata: Metadata = {
+  title: 'Nungi BuildIt ERP',
+  description: 'Nungi BuildIt Construction & Enterprise Resource Planning Portal',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'BuildIt ERP',
+  },
+};
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export const viewport: Viewport = {
+  themeColor: '#f59e0b',
+  width: 'device-width',
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, padding: 0 }}>{children}</body>
+      <body className="antialiased">
+        {children}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function () {
+                  navigator.serviceWorker.register('/sw.js').catch(function () {});
+                });
+              }
+            `,
+          }}
+        />
+      </body>
     </html>
-  )
+  );
 }
-
