@@ -25,6 +25,11 @@ export default function NungiBuildITPortal() {
   useEffect(() => {
     fetch('/api/users/me', { credentials: 'include' }).then((r) => r.json()).then((d) => { if (d?.user) setUser(d.user) }).finally(() => setAuthChecked(true))
   }, [])
+      useEffect(() => {
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => null)
+    }
+  }, [])
 
   async function refreshPortfolio() {
     if (!user || user.role === 'admin') return
