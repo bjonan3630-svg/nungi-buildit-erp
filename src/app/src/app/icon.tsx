@@ -1,9 +1,14 @@
 import { ImageResponse } from 'next/og'
 
-export const size = { width: 512, height: 512 }
-export const contentType = 'image/png'
+export function generateImageMetadata() {
+  return [
+    { id: '192', size: { width: 192, height: 192 }, contentType: 'image/png' },
+    { id: '512', size: { width: 512, height: 512 }, contentType: 'image/png' },
+  ]
+}
 
-export default function Icon() {
+export default function Icon({ id }: { id: string }) {
+  const dim = id === '192' ? 192 : 512
   return new ImageResponse(
     (
       <div
@@ -11,19 +16,18 @@ export default function Icon() {
           width: '100%',
           height: '100%',
           display: 'flex',
-          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: '#0f172a',
           color: '#fbbf24',
-          fontSize: 180,
+          fontSize: Math.round(dim * 0.36),
           fontWeight: 900,
-          borderRadius: 96,
+          borderRadius: Math.round(dim * 0.18),
         }}
       >
         NB
       </div>
     ),
-    { ...size },
+    { width: dim, height: dim },
   )
 }
