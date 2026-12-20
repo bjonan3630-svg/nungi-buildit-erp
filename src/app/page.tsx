@@ -152,7 +152,8 @@ export default function NungiBuildITPortal() {
         {activeTab === 'dashboard' && <ExecutiveDashboard allData={allData} filteredUnits={fUnits} filteredPayments={fPayments} filteredUtilities={fUtilities} filteredExpenses={fExpenses} filteredTenants={fLeases} filteredWorkOrders={fWorkOrders} unitToPropertyMap={unitToProp} onNavigate={(t: string) => setActiveTab(t === 'tenants' ? 'tenants-ledger' : t)} />}
         {activeTab === 'tenants-ledger' && <TenantsLedgerTab leases={fLeases} payments={fPayments} units={fUnits} />}
         {activeTab === 'ura-tax' && <UgandaTaxTab payments={fPayments} expenses={fExpenses} isLandlord={isLandlord} />}
-        {mod && <ModernModuleWorkspace mod={mod} records={recordsMap[mod.slug] || []} allData={allData} user={user} canEdit={canEdit} canDelete={canDelete} onRefresh={refreshPortfolio} onDownloadPDF={downloadPDF} />}
+        {mod && <ModernModuleWorkspace mod={mod} records={recordsMap[mod.slug] || []} allData={allData} user={user} canEdit={canEdit} canDelete={canDelete} selectedPropertyId={selectedPropertyId} onRefresh={refreshPortfolio} onDownloadPDF={downloadPDF} />}
+
       </div>
     </div>
   )
