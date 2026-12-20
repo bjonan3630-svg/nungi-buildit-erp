@@ -1,6 +1,5 @@
 import React from 'react'
 
-export const metadata = {
   export const metadata = {
     title: 'Nungi-BuildIT ERP',
     description: 'Estate & Arcade Property Management Command Center',
