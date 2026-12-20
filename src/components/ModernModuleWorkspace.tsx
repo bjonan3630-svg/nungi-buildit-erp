@@ -24,6 +24,7 @@ export function ModernModuleWorkspace({
   user,
   canEdit,
   canDelete,
+  selectedPropertyId,
   onRefresh,
   onDownloadPDF,
 }: {
